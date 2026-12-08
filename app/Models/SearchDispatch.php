@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SearchDispatch extends Model
 {
+    public const OPEN = ['new', 'seen'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -15,6 +18,12 @@ class SearchDispatch extends Model
             'seen_at' => 'datetime',
             'distance_km' => 'float',
         ];
+    }
+
+    /** Requête ni traitée ni expirée. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereIn('state', self::OPEN);
     }
 
     public function search(): BelongsTo

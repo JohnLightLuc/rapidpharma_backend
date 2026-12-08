@@ -15,6 +15,10 @@ return [
     // Délai pour terminer l'inscription après la vérification du numéro. Plus long pour une pharmacie : trois pièces à réunir.
     'signup_ttl' => ['client' => 1800, 'pharmacy' => 7200],
 
+    // Recherche : prix en FCFA, rayons en km, délai de réponse en minutes. Le back office peut les modifier (table settings).
+    'search_price' => 100,
+    'search' => ['radius_default' => 3, 'radius_max' => 10, 'response_timeout' => 30, 'code_validity_hours' => 24],
+
     // Administrateurs : durée d'une connexion et d'une invitation, en heures.
     'admin' => ['session' => 12, 'invitation' => 48],
 

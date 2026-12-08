@@ -7,6 +7,7 @@ use App\Http\Requests\Client\ProfileRequest;
 use App\Http\Resources\ClientResource;
 use App\Models\Organisme;
 use App\Services\AvatarService;
+use App\Support\Photo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ class ProfileController extends Controller
 
     public function storeAvatar(Request $request, AvatarService $avatars): ClientResource
     {
-        $request->validate(['avatar' => ['bail', 'required', 'file', 'mimes:jpg,png,webp', 'max:5120', 'dimensions:min_width=64,min_height=64,max_width=4100,max_height=4100']]);
+        $request->validate(['avatar' => ['bail', 'required', ...Photo::RULES]]);
         $avatars->store($request->user(), $request->file('avatar'));
 
         return $this->show($request);

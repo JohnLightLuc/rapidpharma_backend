@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Support\SearchSettings;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use RuntimeException;
 
@@ -62,6 +64,18 @@ class Client extends Authenticatable
         if ($this->status !== 'active') {
             throw new ApiException(403, 'account_suspended', 'Votre compte est suspendu. Contactez le support RapidPharma.');
         }
+    }
+
+    /** Gratuit avec un abonnement actif (RG-42). */
+    public function searchCost(): int
+    {
+        return $this->activeSubscription() ? 0 : SearchSettings::price();
+    }
+
+    /** Notification affichée dans l'application. */
+    public function inform(string $type, string $title, string $body, array $data = []): void
+    {
+        $this->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => compact('title', 'body') + $data]);
     }
 
     public function addresses(): HasMany

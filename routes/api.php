@@ -30,6 +30,18 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::delete('me/avatar', [Client\ProfileController::class, 'destroyAvatar'])->name('me.avatar.destroy');
             Route::put('me/organismes', [Client\ProfileController::class, 'syncOrganismes'])->name('me.organismes');
             Route::post('me/organismes', [OrganismeController::class, 'storeForClient'])->middleware('throttle:declare')->name('me.organismes.store');
+
+            Route::get('notifications', [Client\NotificationController::class, 'index'])->name('notifications');
+            Route::post('notifications/read', [Client\NotificationController::class, 'read'])->name('notifications.read');
+
+            Route::get('products', [Client\SearchController::class, 'products'])->name('products');
+            Route::post('codes/check', [Client\SearchController::class, 'checkCode'])->middleware('throttle:search-code')->name('codes.check');
+            Route::get('searches', [Client\SearchController::class, 'index'])->name('searches');
+            Route::post('searches', [Client\SearchController::class, 'store'])->middleware('throttle:search-code')->name('searches.store');
+            Route::get('searches/{ref}', [Client\SearchController::class, 'show'])->name('searches.show');
+            Route::post('searches/{ref}/relaunch', [Client\SearchController::class, 'relaunch'])->name('searches.relaunch');
+            Route::post('searches/{ref}/stop', [Client\SearchController::class, 'stop'])->name('searches.stop');
+            Route::post('searches/{ref}/feedback', [Client\SearchController::class, 'feedback'])->name('searches.feedback');
         });
     });
 });
@@ -65,6 +77,20 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
             Route::post('profile/organismes/confirm', [Pharmacy\ProfileController::class, 'confirmOrganismes'])->name('profile.organismes.confirm');
             Route::put('profile/organismes/{organisme}', [Pharmacy\ProfileController::class, 'addOrganisme'])->whereNumber('organisme')->name('profile.organismes.add');
             Route::delete('profile/organismes/{organisme}', [Pharmacy\ProfileController::class, 'removeOrganisme'])->whereNumber('organisme')->name('profile.organismes.remove');
+        });
+
+        Route::middleware('right:codes')->group(function () {
+            Route::get('codes', [Pharmacy\CodeController::class, 'index'])->name('codes');
+            Route::post('codes', [Pharmacy\CodeController::class, 'store'])->name('codes.store');
+            Route::post('codes/lookup', [Pharmacy\CodeController::class, 'lookup'])->middleware('throttle:client-lookup')->name('codes.lookup');
+            Route::post('codes/send', [Pharmacy\CodeController::class, 'send'])->middleware('throttle:client-lookup')->name('codes.send');
+        });
+
+        Route::middleware('right:reply')->group(function () {
+            Route::get('requests', [Pharmacy\PatientRequestController::class, 'index'])->name('requests');
+            Route::get('requests/{dispatch}', [Pharmacy\PatientRequestController::class, 'show'])->whereNumber('dispatch')->name('requests.show');
+            Route::post('requests/{dispatch}/answer', [Pharmacy\PatientRequestController::class, 'answer'])->whereNumber('dispatch')->name('requests.answer');
+            Route::post('requests/{dispatch}/ignore', [Pharmacy\PatientRequestController::class, 'ignore'])->whereNumber('dispatch')->name('requests.ignore');
         });
 
         Route::get('team', [Pharmacy\TeamController::class, 'index'])->middleware('right:team')->name('team');

@@ -17,6 +17,8 @@ php artisan migrate --seed
 PHP_INI_SCAN_DIR=:$PWD/php php artisan serve --port=8002   # php/uploads.ini autorise les pièces de 5 Mo
 ```
 
+Dans un second terminal, `php artisan schedule:work` lance les tâches planifiées (clôture des recherches, recrédits).
+
 Vérification : `curl http://localhost:8002/api/v1/status`
 
 ## Tests et style
@@ -41,4 +43,5 @@ vendor/bin/pint
 - [API · Inscription d'une pharmacie](docs/api-inscription-pharmacie.md)
 - [API · Connexion d'un membre de pharmacie](docs/api-connexion-pharmacie.md)
 - [API · Équipe, profil et garde d'une pharmacie](docs/api-equipe-profil-pharmacie.md)
+- [API · Codes et recherches](docs/api-codes-recherches.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

@@ -49,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($user ? $user::class.':'.$user->getAuthIdentifier() : $request->ip());
         });
 
+        // Essais de codes de recherche par un patient, et recherches de patients par une pharmacie.
+        RateLimiter::for('search-code', fn (Request $request) => Limit::perMinute(10)->by('client:'.$request->user()->getKey()));
+        RateLimiter::for('client-lookup', fn (Request $request) => Limit::perHour(60)->by('pharmacy:'.$request->user()->pharmacy_id));
+
         // Ajouts à la liste commune des organismes.
         RateLimiter::for('declare', fn (Request $request) => Limit::perDay(10)->by($request->user()->getMorphClass().':'.$request->user()->getKey()));
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\ApiException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -29,6 +30,14 @@ class Pharmacy extends Model
             'organismes_confirmed_at' => 'datetime',
             'organismes_updated_at' => 'datetime',
         ];
+    }
+
+    /** Une pharmacie suspendue ou fermée ne remet pas de code et ne répond pas aux requêtes. */
+    public function ensureActive(): void
+    {
+        if ($this->status !== 'active') {
+            throw new ApiException(403, 'pharmacy_inactive', "Votre pharmacie n'est pas active. Contactez RapidPharma.", ['status' => $this->status]);
+        }
     }
 
     public function documents(): HasMany

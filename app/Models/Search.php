@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +26,23 @@ class Search extends Model
             'products_found' => 'boolean',
             'media_purged_at' => 'datetime',
         ];
+    }
+
+    /** Les pharmacies peuvent encore répondre. */
+    public function isRunning(): bool
+    {
+        return $this->ended_at === null && $this->closes_at->isFuture();
+    }
+
+    public function scopeRunning(Builder $query): void
+    {
+        $query->whereNull('ended_at')->where('closes_at', '>', now());
+    }
+
+    /** Sans réponse, la même demande peut repartir tant que le code est valable ; une seule fois par recherche. */
+    public function canRelaunch(): bool
+    {
+        return in_array($this->status, ['no_answer', 'recredited'], true) && $this->media_purged_at === null && $this->code->isUsable();
     }
 
     public function client(): BelongsTo
