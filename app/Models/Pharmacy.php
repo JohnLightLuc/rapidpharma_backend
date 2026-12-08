@@ -32,6 +32,11 @@ class Pharmacy extends Model
         return $this->hasMany(PharmacyDocument::class);
     }
 
+    public function titulaireAccount(): HasOne
+    {
+        return $this->hasOne(PharmacyUser::class)->where('role', 'titulaire');
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(PharmacyUser::class);

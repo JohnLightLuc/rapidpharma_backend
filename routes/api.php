@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\OrganismeController;
 use App\Http\Controllers\Pharmacy;
@@ -50,5 +51,39 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::post('auth/logout', [Pharmacy\AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [Pharmacy\AuthController::class, 'me'])->name('me');
+    });
+});
+
+// Back office. admin:module = lecture, admin:module,w = modification (config/roles.php)
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::post('auth/code', [Admin\AuthController::class, 'sendCode'])->name('auth.code');
+    Route::post('auth/verify', [Admin\AuthController::class, 'verifyCode'])->name('auth.verify');
+    Route::post('auth/invitation', [Admin\AuthController::class, 'acceptInvitation'])->middleware('throttle:10,1')->name('auth.invitation');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::middleware('admin')->group(function () {
+            Route::get('me', [Admin\AuthController::class, 'me'])->name('me');
+            Route::post('auth/logout', [Admin\AuthController::class, 'logout'])->name('auth.logout');
+        });
+
+        // Inscriptions des pharmacies
+        Route::get('applications', [Admin\ApplicationController::class, 'index'])->middleware('admin:kyc')->name('applications');
+        Route::get('applications/{pharmacy:code}', [Admin\ApplicationController::class, 'show'])->middleware('admin:kyc')->name('applications.show');
+        Route::middleware('admin:kyc,w')->group(function () {
+            Route::put('applications/{pharmacy:code}/documents/{type}', [Admin\ApplicationController::class, 'check'])->name('applications.check');
+            Route::post('applications/{pharmacy:code}/decision', [Admin\ApplicationController::class, 'decide'])->name('applications.decide');
+        });
+
+        // Administrateurs et journal
+        Route::middleware('admin:admins')->group(function () {
+            Route::get('admins', [Admin\AdminController::class, 'index'])->name('admins');
+            Route::get('roles', [Admin\AdminController::class, 'roles'])->name('roles');
+            Route::get('journal', [Admin\AdminController::class, 'journal'])->name('journal');
+        });
+        Route::middleware('admin:admins,w')->group(function () {
+            Route::post('admins', [Admin\AdminController::class, 'invite'])->name('admins.invite');
+            Route::post('admins/{admin}/invitation', [Admin\AdminController::class, 'resend'])->name('admins.resend');
+            Route::patch('admins/{admin}', [Admin\AdminController::class, 'update'])->name('admins.update');
+        });
     });
 });

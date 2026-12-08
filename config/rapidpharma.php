@@ -15,6 +15,12 @@ return [
     // Délai pour terminer l'inscription après la vérification du numéro. Plus long pour une pharmacie : trois pièces à réunir.
     'signup_ttl' => ['client' => 1800, 'pharmacy' => 7200],
 
+    // Administrateurs : durée d'une connexion et d'une invitation, en heures.
+    'admin' => ['session' => 12, 'invitation' => 48],
+
+    // Adresse du back office, pour le lien des invitations.
+    'backoffice_url' => env('BACKOFFICE_URL', 'http://localhost:8001'),
+
     // Villes proposées à l'inscription d'une pharmacie ; la commune n'est demandée qu'à Abidjan.
     'villes' => ['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Daloa', 'Korhogo', 'Man', 'Gagnoa', 'Abengourou', 'Divo', 'Soubré', 'Bondoukou', 'Grand-Bassam', 'Autre'],
     'communes' => ['Abobo', 'Adjamé', 'Anyama', 'Attécoubé', 'Bingerville', 'Cocody', 'Koumassi', 'Marcory', 'Plateau', 'Port-Bouët', 'Songon', 'Treichville', 'Yopougon'],

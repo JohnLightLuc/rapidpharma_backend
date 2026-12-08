@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Admin;
+use App\Models\AdminOtp;
 use App\Models\ClientOtp;
 use App\Models\PharmacyUser;
 use App\Models\PharmacyUserOtp;
@@ -26,6 +28,11 @@ class OtpTarget
     public static function pharmacy(?PharmacyUser $user, string $login): self
     {
         return new self(PharmacyUserOtp::class, $user ? ['pharmacy_user_id' => $user->id] : null, $login);
+    }
+
+    public static function admin(?Admin $admin, string $email): self
+    {
+        return new self(AdminOtp::class, $admin ? ['admin_id' => $admin->id] : null, $email);
     }
 
     public function key(string $prefix): string

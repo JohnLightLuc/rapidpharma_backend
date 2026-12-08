@@ -40,3 +40,4 @@ vendor/bin/pint
 - [API · Profil du patient](docs/api-profil-patient.md)
 - [API · Inscription d'une pharmacie](docs/api-inscription-pharmacie.md)
 - [API · Connexion d'un membre de pharmacie](docs/api-connexion-pharmacie.md)
+- [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

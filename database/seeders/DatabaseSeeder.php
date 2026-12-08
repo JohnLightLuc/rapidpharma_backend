@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Admin;
 use App\Models\Organisme;
 use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
@@ -20,6 +21,8 @@ class DatabaseSeeder extends Seeder
 
         if (app()->isLocal()) {
             $this->demoPharmacy();
+            Admin::firstOrCreate(['email' => 'super@example.test'], ['name' => 'Super Admin', 'role' => 'super', 'status' => 'active']);
+            Admin::firstOrCreate(['email' => 'support@example.test'], ['name' => 'Support', 'role' => 'support', 'status' => 'active']);
         }
     }
 

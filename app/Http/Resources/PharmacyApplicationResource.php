@@ -12,6 +12,13 @@ class PharmacyApplicationResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        return $this->information() + [
+            'documents' => $this->documents->map(fn (PharmacyDocument $document) => $document->only('type', 'check')),
+        ];
+    }
+
+    protected function information(): array
+    {
         return [
             'code' => $this->code,
             'status' => $this->status,
@@ -30,7 +37,6 @@ class PharmacyApplicationResource extends JsonResource
             'lng' => (float) $this->lng,
             'titulaire' => $this->titulaire,
             'titulaire_ordre' => $this->titulaire_ordre,
-            'documents' => $this->documents->map(fn (PharmacyDocument $document) => $document->only('type', 'check')),
         ];
     }
 }
