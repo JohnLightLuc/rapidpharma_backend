@@ -17,6 +17,17 @@ class Subscription extends Model
         ];
     }
 
+    /** Calculé sur les dates : exact même avant le passage de la tâche quotidienne. */
+    public function state(): string
+    {
+        return match (true) {
+            $this->status === 'cancelled' => 'cancelled',
+            $this->ends_at->lt(today()) => 'expired',
+            $this->starts_at->gt(today()) => 'upcoming',
+            default => 'active',
+        };
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

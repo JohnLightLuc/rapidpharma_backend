@@ -4,11 +4,24 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Client;
+use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /** Le solde et son historique changent toujours ensemble. */
 class WalletService
 {
+    /** Paiement avec le solde ; `purpose` sert aussi de type de mouvement. */
+    public function pay(Client $client, int $amount, string $purpose, array $data = []): Payment
+    {
+        return DB::transaction(function () use ($client, $amount, $purpose, $data) {
+            $payment = $client->payments()->create($data + ['ref' => $this->ref(), 'purpose' => $purpose, 'method' => 'wallet', 'amount' => $amount, 'status' => 'success', 'paid_at' => now()]);
+            $this->debit($client, $amount, $purpose, $payment->ref);
+
+            return $payment;
+        });
+    }
+
     public function debit(Client $client, int $amount, string $type, string $reference): void
     {
         $this->move($client, -$amount, $type, $reference);
@@ -17,6 +30,18 @@ class WalletService
     public function credit(Client $client, int $amount, string $type, string $reference): void
     {
         $this->move($client, $amount, $type, $reference);
+    }
+
+    private function ref(): string
+    {
+        for ($try = 0; $try < 20; $try++) {
+            $ref = 'PAY-'.now()->format('ymd').'-'.random_int(100000, 999999);
+            if (! Payment::where('ref', $ref)->exists()) {
+                return $ref;
+            }
+        }
+
+        throw new RuntimeException('Aucune référence de paiement libre.');
     }
 
     private function move(Client $client, int $amount, string $type, string $reference): void

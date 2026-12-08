@@ -61,6 +61,7 @@ return [
         'comment' => 'commentaire',
         'counter_payment' => 'mode de paiement',
         'method' => 'moyen de paiement',
+        'plan' => 'formule',
         'rating' => 'note',
         'response_id' => 'réponse',
         'tags' => 'points',

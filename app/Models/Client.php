@@ -164,8 +164,9 @@ class Client extends Authenticatable
         return $this->morphMany(PushDevice::class, 'owner');
     }
 
+    /** Abonnement en cours ; un renouvellement payé d'avance ne compte qu'à partir de son début. */
     public function activeSubscription(): ?Subscription
     {
-        return $this->subscriptions()->where('status', 'active')->whereDate('ends_at', '>=', now())->latest('ends_at')->first();
+        return $this->subscriptions()->where('status', 'active')->whereDate('starts_at', '<=', now())->whereDate('ends_at', '>=', now())->latest('ends_at')->first();
     }
 }

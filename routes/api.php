@@ -34,6 +34,10 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::get('notifications', [Client\NotificationController::class, 'index'])->name('notifications');
             Route::post('notifications/read', [Client\NotificationController::class, 'read'])->name('notifications.read');
 
+            Route::get('wallet', Client\WalletController::class)->name('wallet');
+            Route::get('subscriptions', [Client\SubscriptionController::class, 'index'])->name('subscriptions');
+            Route::post('subscriptions', [Client\SubscriptionController::class, 'store'])->name('subscriptions.store');
+
             Route::get('products', [Client\SearchController::class, 'products'])->name('products');
             Route::post('codes/check', [Client\SearchController::class, 'checkCode'])->middleware('throttle:search-code')->name('codes.check');
             Route::get('searches', [Client\SearchController::class, 'index'])->name('searches');

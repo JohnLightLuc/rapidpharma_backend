@@ -21,6 +21,7 @@ class ClientResource extends JsonResource
             'birth_date' => $this->birth_date?->toDateString(),
             'blood_group' => $this->blood_group,
             'wallet' => $this->wallet,
+            'subscription' => ($subscription = $this->activeSubscription()) ? new SubscriptionResource($subscription) : null,
             // Adresse signée, valable 1 à 2 h et stable pendant une heure pour profiter du cache de l'application.
             'avatar_url' => $this->avatar_path ? Storage::temporaryUrl($this->avatar_path, now()->startOfHour()->addHours(2)) : null,
             'notify_searches' => $this->notify_searches,

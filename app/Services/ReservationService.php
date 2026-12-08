@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Client;
-use App\Models\Payment;
 use App\Models\PharmacyUser;
 use App\Models\Reservation;
 use App\Models\Search;
@@ -36,16 +35,7 @@ class ReservationService
             $this->ensureReservable($search, $response);
 
             ['fee' => $fee, 'pharmacy_share' => $share, 'hold_hours' => $hours] = ReservationSettings::all();
-            $payment = $client->payments()->create([
-                'ref' => $this->paymentRef(),
-                'purpose' => 'reservation_fee',
-                'method' => 'wallet',
-                'amount' => $fee,
-                'status' => 'success',
-                'search_response_id' => $response->id,
-                'paid_at' => now(),
-            ]);
-            $this->wallet->debit($client, $fee, 'reservation_fee', $payment->ref);
+            $payment = $this->wallet->pay($client, $fee, 'reservation_fee', ['search_response_id' => $response->id]);
 
             // Arrêt par le patient : les pharmacies qui n'ont pas répondu ne sont pas pénalisées.
             $search->dispatches()->open()->update(['state' => 'expired']);
@@ -224,29 +214,17 @@ class ReservationService
     /** RX7 K49 : toujours un R en tête, pour le distinguer d'un code de recherche. */
     private function pickupCode(): string
     {
-        return $this->unique(function () {
+        for ($try = 0; $try < 20; $try++) {
             $raw = 'R';
             for ($i = 0; $i < 5; $i++) {
                 $raw .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
             }
-
-            return SearchCodeService::normalize($raw);
-        }, fn (string $code) => Reservation::where('pickup_code', $code)->exists());
-    }
-
-    private function paymentRef(): string
-    {
-        return $this->unique(fn () => 'PAY-'.now()->format('ymd').'-'.random_int(100000, 999999), fn (string $ref) => Payment::where('ref', $ref)->exists());
-    }
-
-    private function unique(callable $draw, callable $taken): string
-    {
-        for ($try = 0; $try < 20; $try++) {
-            if (! $taken($value = $draw())) {
-                return $value;
+            $code = SearchCodeService::normalize($raw);
+            if (! Reservation::where('pickup_code', $code)->exists()) {
+                return $code;
             }
         }
 
-        throw new RuntimeException('Aucune référence de réservation libre.');
+        throw new RuntimeException('Aucun code de retrait libre.');
     }
 }

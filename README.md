@@ -45,4 +45,5 @@ vendor/bin/pint
 - [API · Équipe, profil et garde d'une pharmacie](docs/api-equipe-profil-pharmacie.md)
 - [API · Codes et recherches](docs/api-codes-recherches.md)
 - [API · Réservations et avis](docs/api-reservations.md)
+- [API · Porte-monnaie et abonnements](docs/api-porte-monnaie-abonnements.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

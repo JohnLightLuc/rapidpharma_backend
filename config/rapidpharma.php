@@ -22,6 +22,14 @@ return [
     // Réservation : frais fixe en FCFA, part de la pharmacie en %, délai de retrait en heures. Modifiable aussi dans settings.
     'reservation' => ['enabled' => true, 'fee' => 100, 'pharmacy_share' => 30, 'hold_hours' => 4],
 
+    // Abonnements : prix en FCFA, durée en mois. Le back office peut modifier les prix (settings, clé plans).
+    'plans' => [
+        'mensuel' => ['label' => 'Mensuel', 'price' => 500, 'months' => 1, 'services' => ['recherches_illimitees']],
+        'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees']],
+        'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'rappels', 'boite_pharmacie', 'rendez_vous']],
+    ],
+    'subscription_notice_days' => 7, // rappel avant l'échéance ; le renouvellement est possible à partir de ce jour
+
     // Administrateurs : durée d'une connexion et d'une invitation, en heures.
     'admin' => ['session' => 12, 'invitation' => 48],
 
