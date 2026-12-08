@@ -29,15 +29,7 @@ class AuthController extends Controller
     {
         $otp->verify($request->target(), $request->validated('code'));
 
-        $member = $request->member();
-        $device = $request->validated('device') ?? 'mobile';
-        $member->update(['last_login_at' => now(), 'last_device' => $device]);
-        $member->log('Connexion', $device);
-
-        return response()->json(['data' => [
-            'token' => $member->createToken($device)->plainTextToken,
-            'member' => new PharmacyUserResource($member),
-        ]]);
+        return response()->json(['data' => $request->member()->login($request->validated('device') ?? 'mobile')]);
     }
 
     /** Accessible avant la validation du dossier : l'application affiche alors le suivi (pharmacy.status). */

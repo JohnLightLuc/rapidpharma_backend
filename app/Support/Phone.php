@@ -8,6 +8,9 @@ class Phone
     /** Mobiles uniquement (01, 05, 07) : un fixe ne reçoit pas de SMS. */
     public const MOBILE = '/^0[157]\d{8}$/D';
 
+    /** Mobiles et fixes. */
+    public const ANY = '/^(?:0[157]|2[157])\d{8}$/D';
+
     public static function normalize(mixed $value): mixed
     {
         if (! is_string($value)) {

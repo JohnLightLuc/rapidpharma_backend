@@ -17,7 +17,8 @@ class OtpTarget
      */
     private function __construct(public readonly string $model, public readonly ?array $owner, public readonly string $login) {}
 
-    public static function client(string $phone): self
+    /** Numéro seul, avec ou sans compte : connexion d'un patient, inscription d'un patient ou d'une pharmacie. */
+    public static function phone(string $phone): self
     {
         return new self(ClientOtp::class, ['phone' => $phone], $phone);
     }

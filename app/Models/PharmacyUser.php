@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Resources\PharmacyUserResource;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -32,6 +33,15 @@ class PharmacyUser extends Authenticatable
     public function pushDevices(): MorphMany
     {
         return $this->morphMany(PushDevice::class, 'owner');
+    }
+
+    /** Ouvre l'accès sur un appareil (web ou mobile) ; même contenu après une connexion et une inscription. */
+    public function login(string $device): array
+    {
+        $this->update(['last_login_at' => now(), 'last_device' => $device]);
+        $this->log('Connexion', $device);
+
+        return ['token' => $this->createToken($device)->plainTextToken, 'member' => new PharmacyUserResource($this)];
     }
 
     /** Journal d'activité de la pharmacie ; $device : web ou mobile. */

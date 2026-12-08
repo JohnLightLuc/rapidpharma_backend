@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'accepted' => 'Vous devez accepter les conditions.',
     'after' => 'Le champ :attribute doit être une date postérieure au :date.',
     'before_or_equal' => 'Le champ :attribute ne peut pas être dans le futur.',
     'boolean' => 'Le champ :attribute doit être vrai ou faux.',
@@ -12,6 +13,11 @@ return [
     'file' => 'Le champ :attribute doit être un fichier.',
     'email' => 'Entrez une adresse e-mail valide.',
     'in' => 'La valeur du champ :attribute n\'est pas reconnue.',
+    'between' => ['numeric' => 'Le champ :attribute doit être compris entre :min et :max.'],
+    'image' => 'Le fichier doit être une image.',
+    'numeric' => 'Le champ :attribute doit être un nombre.',
+    'required_if' => 'Le champ :attribute est obligatoire.',
+    'unique' => 'Cette valeur est déjà utilisée.',
     'integer' => 'Le champ :attribute doit être un nombre entier.',
     'array' => 'Le champ :attribute doit être une liste.',
     'max' => [
@@ -28,7 +34,15 @@ return [
     'string' => 'Le champ :attribute doit être un texte.',
 
     'attributes' => [
+        'address' => 'adresse',
+        'agrement' => 'numéro d\'autorisation',
+        'autorisation' => 'autorisation d\'ouverture',
         'avatar' => 'photo',
+        'carte_ordre' => 'carte de l\'Ordre',
+        'facade' => 'photo de la façade',
+        'titulaire' => 'nom du titulaire',
+        'titulaire_email' => 'e-mail du titulaire',
+        'titulaire_ordre' => 'numéro d\'inscription à l\'Ordre',
         'device' => 'appareil',
         'name' => 'nom',
         'birth_date' => 'date de naissance',

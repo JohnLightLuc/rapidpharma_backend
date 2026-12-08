@@ -22,7 +22,7 @@ class AuthController extends Controller
     public function sendCode(PhoneRequest $request, OtpService $otp): JsonResponse
     {
         $phone = $request->validated('phone');
-        $otp->send(OtpTarget::client($phone), $request->ip());
+        $otp->send(OtpTarget::phone($phone), $request->ip());
 
         return response()->json(['data' => [
             'phone' => $phone,
@@ -35,7 +35,7 @@ class AuthController extends Controller
     public function verifyCode(VerifyCodeRequest $request, OtpService $otp): JsonResponse
     {
         $phone = $request->validated('phone');
-        $otp->verify(OtpTarget::client($phone), $request->validated('code'));
+        $otp->verify(OtpTarget::phone($phone), $request->validated('code'));
 
         if ($client = Client::firstWhere('phone', $phone)) {
             return $this->login($client, $request->validated('device_name'));
@@ -43,14 +43,14 @@ class AuthController extends Controller
 
         return response()->json(['data' => [
             'registered' => false,
-            'signup_token' => SignupToken::make($phone),
-            'expires_in' => config('rapidpharma.signup_ttl'),
+            'signup_token' => SignupToken::make('client', $phone),
+            'expires_in' => config('rapidpharma.signup_ttl.client'),
         ]]);
     }
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $phone = SignupToken::phone($request->validated('signup_token'));
+        $phone = SignupToken::phone('client', $request->validated('signup_token'));
         $client = Client::register($phone, $request->safe()->except(['signup_token', 'device_name']));
 
         if (! $client) {

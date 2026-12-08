@@ -11,6 +11,9 @@ class Pharmacy extends Model
 {
     protected $guarded = ['id'];
 
+    /** Statuts d'une pharmacie dont le dossier a été validé. */
+    public const VALIDATED = ['active', 'inactive', 'suspended'];
+
     protected function casts(): array
     {
         return [

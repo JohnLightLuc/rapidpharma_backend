@@ -38,7 +38,16 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
     Route::post('auth/code', [Pharmacy\AuthController::class, 'sendCode'])->name('auth.code');
     Route::post('auth/verify', [Pharmacy\AuthController::class, 'verifyCode'])->name('auth.verify');
 
+    Route::get('signup/options', [Pharmacy\SignupController::class, 'options'])->name('signup.options');
+    Route::post('signup/code', [Pharmacy\SignupController::class, 'sendCode'])->name('signup.code');
+    Route::post('signup/verify', [Pharmacy\SignupController::class, 'verifyCode'])->name('signup.verify');
+    Route::post('signup', [Pharmacy\SignupController::class, 'store'])->name('signup');
+
     Route::middleware(['auth:sanctum', 'pharmacy'])->group(function () {
+        // Dossier d'inscription : accessible avant la validation
+        Route::get('application', [Pharmacy\ApplicationController::class, 'show'])->name('application');
+        Route::post('application', [Pharmacy\ApplicationController::class, 'update'])->name('application.update');
+
         Route::post('auth/logout', [Pharmacy\AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [Pharmacy\AuthController::class, 'me'])->name('me');
     });

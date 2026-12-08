@@ -12,8 +12,12 @@ return [
         'max_per_ip_hourly' => 60, // large : les opérateurs mobiles partagent une IP entre de nombreux abonnés
     ],
 
-    // Délai pour remplir le profil après la vérification du numéro.
-    'signup_ttl' => 1800,
+    // Délai pour terminer l'inscription après la vérification du numéro. Plus long pour une pharmacie : trois pièces à réunir.
+    'signup_ttl' => ['client' => 1800, 'pharmacy' => 7200],
+
+    // Villes proposées à l'inscription d'une pharmacie ; la commune n'est demandée qu'à Abidjan.
+    'villes' => ['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Daloa', 'Korhogo', 'Man', 'Gagnoa', 'Abengourou', 'Divo', 'Soubré', 'Bondoukou', 'Grand-Bassam', 'Autre'],
+    'communes' => ['Abobo', 'Adjamé', 'Anyama', 'Attécoubé', 'Bingerville', 'Cocody', 'Koumassi', 'Marcory', 'Plateau', 'Port-Bouët', 'Songon', 'Treichville', 'Yopougon'],
 
     // log : le SMS est écrit dans storage/logs (refusé en production).
     'sms' => ['driver' => env('SMS_DRIVER', 'log')],

@@ -14,7 +14,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 touch database/database.sqlite   # en local
 php artisan migrate --seed
-php artisan serve --port=8002
+PHP_INI_SCAN_DIR=:$PWD/php php artisan serve --port=8002   # php/uploads.ini autorise les pièces de 5 Mo
 ```
 
 Vérification : `curl http://localhost:8002/api/v1/status`
@@ -31,10 +31,12 @@ vendor/bin/pint
 - Toutes les routes sont préfixées par `/api/v1` ; toutes les réponses, erreurs comprises, sont en JSON.
 - Pas de table `users` : les comptes sont `clients`, `pharmacy_users` et `admins`.
 - Les migrations n'existent que dans ce projet. Les autres applications n'ont aucun accès à la base.
+- PHP limite les fichiers à 2 Mo par défaut. `public/.user.ini` relève cette limite avec PHP-FPM ; le serveur web (Nginx : `client_max_body_size 20m`) doit aussi l'autoriser.
 
 ## Documentation
 
 - [Modèle de données](docs/modele-donnees.md)
 - [API · Connexion du patient](docs/api-connexion-patient.md)
 - [API · Profil du patient](docs/api-profil-patient.md)
+- [API · Inscription d'une pharmacie](docs/api-inscription-pharmacie.md)
 - [API · Connexion d'un membre de pharmacie](docs/api-connexion-pharmacie.md)
