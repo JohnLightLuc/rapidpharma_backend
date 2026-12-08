@@ -37,6 +37,13 @@ class SearchResource extends JsonResource
             'stop_reason' => $this->stop_reason,
             'products_found' => $this->products_found,
             'can_relaunch' => $this->canRelaunch(),
+            'can_reserve' => $this->canReserve(),
+            'reservation' => ($reservation = $this->resource->lastReservation()) ? [
+                ...$reservation->only('id', 'status', 'pickup_code'),
+                'pharmacy' => $reservation->pharmacy->name,
+                'expires_at' => $reservation->expires_at->toIso8601String(),
+            ] : null,
+            'review' => $this->review ? new ReviewResource($this->review) : null,
             'pharmacies_count' => $this->dispatches_count,
             'responses_count' => $this->responses_count,
             'responses' => $this->when($this->resource->relationLoaded('responses'), fn () => $this->answers()),
@@ -48,11 +55,14 @@ class SearchResource extends JsonResource
     {
         $distances = $this->dispatches->pluck('distance_km', 'pharmacy_id');
 
+        $tried = $this->reservations->pluck('search_response_id');
+
         return $this->responses
             ->sortBy(fn (SearchResponse $response) => [self::ORDER[$response->kind], $distances[$response->pharmacy_id]])
             ->map(fn (SearchResponse $response) => [
                 'id' => $response->id,
                 'kind' => $response->kind,
+                'can_reserve' => $this->canReserve() && $response->kind !== 'none' && ! $tried->contains($response->id),
                 'lines' => array_map(fn (array $line) => Arr::only($line, ['n', 'q', 'available', 'equivalent']), $response->lines),
                 'distance_km' => $distances[$response->pharmacy_id],
                 'answered_at' => $response->created_at->toIso8601String(),

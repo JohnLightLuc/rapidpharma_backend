@@ -41,6 +41,7 @@ class PatientRequestResource extends JsonResource
             'received_at' => $this->created_at->toIso8601String(),
             'closes_at' => $search->closes_at->toIso8601String(),
             'search_status' => $search->status,
+            'reservation' => $search->lastReservation()?->only('id', 'status', 'pickup_code'),
             'handled_by' => $this->handler?->name,
             'response' => $response ? [
                 'kind' => $response->kind,

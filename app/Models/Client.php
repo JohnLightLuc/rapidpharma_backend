@@ -72,6 +72,12 @@ class Client extends Authenticatable
         return $this->activeSubscription() ? 0 : SearchSettings::price();
     }
 
+    /** Seule partie du numéro montrée aux pharmacies. */
+    public function maskedPhone(): string
+    {
+        return Str::substr($this->phone, 0, 2).' •• •• •• '.Str::substr($this->phone, -2);
+    }
+
     /** Notification affichée dans l'application. */
     public function inform(string $type, string $title, string $body, array $data = []): void
     {

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Reservation extends Model
 {
+    public const ACTIVE = ['to_confirm', 'to_pickup'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -20,6 +22,17 @@ class Reservation extends Model
             'picked_at' => 'datetime',
             'prescription_checked' => 'boolean',
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE, true);
+    }
+
+    /** Produits mis de côté : ceux que la pharmacie a déclarés disponibles. */
+    public function items(): array
+    {
+        return $this->response->items();
     }
 
     public function search(): BelongsTo

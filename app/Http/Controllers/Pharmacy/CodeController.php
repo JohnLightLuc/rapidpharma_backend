@@ -33,7 +33,7 @@ class CodeController extends Controller
         return response()->json(['data' => [
             'id' => $client->public_id,
             'name' => $client->prenoms.' '.Str::upper(Str::substr($client->nom, 0, 1)).'.',
-            'phone' => Str::substr($client->phone, 0, 2).' •• •• •• '.Str::substr($client->phone, -2),
+            'phone' => $client->maskedPhone(),
         ]]);
     }
 

@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Review extends Model
 {
+    /** Points proposés : les cinq premiers pour une bonne note, les autres pour une note de 3 ou moins. */
+    public const TAGS = ['Réponse rapide', 'Produits disponibles', 'Accueil agréable', 'Appli simple', 'Bon conseil', 'Trop lent', 'Infos inexactes', 'Produit absent au comptoir', 'Accueil', 'Appli compliquée'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array

@@ -42,6 +42,12 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::post('searches/{ref}/relaunch', [Client\SearchController::class, 'relaunch'])->name('searches.relaunch');
             Route::post('searches/{ref}/stop', [Client\SearchController::class, 'stop'])->name('searches.stop');
             Route::post('searches/{ref}/feedback', [Client\SearchController::class, 'feedback'])->name('searches.feedback');
+            Route::post('searches/{ref}/review', Client\ReviewController::class)->name('searches.review');
+
+            Route::get('searches/{ref}/responses/{response}', [Client\ReservationController::class, 'quote'])->whereNumber('response')->name('reservations.quote');
+            Route::post('searches/{ref}/reservations', [Client\ReservationController::class, 'store'])->name('reservations.store');
+            Route::get('reservations', [Client\ReservationController::class, 'index'])->name('reservations');
+            Route::get('reservations/{reservation}', [Client\ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
         });
     });
 });
@@ -91,6 +97,15 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
             Route::get('requests/{dispatch}', [Pharmacy\PatientRequestController::class, 'show'])->whereNumber('dispatch')->name('requests.show');
             Route::post('requests/{dispatch}/answer', [Pharmacy\PatientRequestController::class, 'answer'])->whereNumber('dispatch')->name('requests.answer');
             Route::post('requests/{dispatch}/ignore', [Pharmacy\PatientRequestController::class, 'ignore'])->whereNumber('dispatch')->name('requests.ignore');
+        });
+
+        Route::middleware('right:retrait')->group(function () {
+            Route::get('reservations', [Pharmacy\ReservationController::class, 'index'])->name('reservations');
+            Route::post('reservations/lookup', [Pharmacy\ReservationController::class, 'lookup'])->name('reservations.lookup');
+            Route::post('reservations/pickup', [Pharmacy\ReservationController::class, 'pickup'])->name('reservations.pickup');
+            Route::get('reservations/{reservation}', [Pharmacy\ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
+            Route::post('reservations/{reservation}/confirm', [Pharmacy\ReservationController::class, 'confirm'])->whereNumber('reservation')->name('reservations.confirm');
+            Route::post('reservations/{reservation}/refuse', [Pharmacy\ReservationController::class, 'refuse'])->whereNumber('reservation')->name('reservations.refuse');
         });
 
         Route::get('team', [Pharmacy\TeamController::class, 'index'])->middleware('right:team')->name('team');

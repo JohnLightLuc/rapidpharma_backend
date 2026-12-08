@@ -63,6 +63,6 @@ class PatientRequestController extends Controller
     {
         $pharmacy = $request->user()->pharmacy;
 
-        return $pharmacy->dispatches()->with(['handler', 'search.code', 'search.organisme', 'search.responses' => fn ($responses) => $responses->where('pharmacy_id', $pharmacy->id)]);
+        return $pharmacy->dispatches()->with(['handler', 'search.code', 'search.organisme', 'search.responses' => fn ($responses) => $responses->where('pharmacy_id', $pharmacy->id), 'search.reservations' => fn ($reservations) => $reservations->where('pharmacy_id', $pharmacy->id)]);
     }
 }

@@ -16,6 +16,12 @@ class SearchResponse extends Model
         ];
     }
 
+    /** @return list<array{n: string, q: int, unit_price: int}> produits disponibles */
+    public function items(): array
+    {
+        return array_values(array_map(fn (array $line) => ['n' => $line['n'], 'q' => $line['q'], 'unit_price' => $line['unit_price']], array_filter($this->lines, fn (array $line) => $line['available'])));
+    }
+
     public function search(): BelongsTo
     {
         return $this->belongsTo(Search::class);

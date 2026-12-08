@@ -8,6 +8,7 @@ use App\Http\Requests\Client\SearchRequest;
 use App\Http\Resources\SearchResource;
 use App\Models\Product;
 use App\Models\Search;
+use App\Services\ReservationService;
 use App\Services\SearchCodeService;
 use App\Services\SearchService;
 use App\Support\SearchSettings;
@@ -17,7 +18,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SearchController extends Controller
 {
-    public function __construct(private SearchService $searches) {}
+    private const SUMMARY = ['code.pharmacy', 'organisme', 'reservations.pharmacy', 'review'];
+
+    public function __construct(private SearchService $searches, private ReservationService $reservations) {}
 
     /** Écran « Code de recherche », avec ce qu'il faut pour préparer le récapitulatif. */
     public function checkCode(Request $request, SearchCodeService $codes): JsonResponse
@@ -48,8 +51,9 @@ class SearchController extends Controller
     {
         $tab = $request->validate(['tab' => ['nullable', 'in:waiting,answered,ended']])['tab'] ?? null;
         $this->searches->closeOverdue($request->user()->searches()->getQuery());
+        $this->reservations->expireOverdue($request->user()->reservations()->getQuery());
 
-        $query = $request->user()->searches()->with(['code.pharmacy', 'organisme'])->withCount(['dispatches', 'responses'])->latest('id');
+        $query = $request->user()->searches()->with(self::SUMMARY)->withCount(['dispatches', 'responses'])->latest('id');
         match ($tab) {
             'waiting' => $query->whereNull('ended_at')->where('status', 'diffusing'),
             'answered' => $query->whereNull('ended_at')->where('status', '!=', 'diffusing'),
@@ -71,8 +75,9 @@ class SearchController extends Controller
     {
         $search = $this->find($request, $ref);
         $this->searches->close($search);
+        $this->reservations->expireOverdue($search->reservations()->getQuery());
 
-        return $this->detail($search);
+        return $this->detail($search->refresh());
     }
 
     public function relaunch(Request $request, string $ref): JsonResponse
@@ -112,6 +117,6 @@ class SearchController extends Controller
 
     private function detail(Search $search): SearchResource
     {
-        return new SearchResource($search->load(['code.pharmacy', 'organisme', 'dispatches', 'responses.pharmacy'])->loadCount(['dispatches', 'responses']));
+        return new SearchResource($search->load([...self::SUMMARY, 'dispatches', 'responses.pharmacy'])->loadCount(['dispatches', 'responses']));
     }
 }

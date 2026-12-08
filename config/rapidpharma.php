@@ -19,6 +19,9 @@ return [
     'search_price' => 100,
     'search' => ['radius_default' => 3, 'radius_max' => 10, 'response_timeout' => 30, 'code_validity_hours' => 24],
 
+    // Réservation : frais fixe en FCFA, part de la pharmacie en %, délai de retrait en heures. Modifiable aussi dans settings.
+    'reservation' => ['enabled' => true, 'fee' => 100, 'pharmacy_share' => 30, 'hold_hours' => 4],
+
     // Administrateurs : durée d'une connexion et d'une invitation, en heures.
     'admin' => ['session' => 12, 'invitation' => 48],
 

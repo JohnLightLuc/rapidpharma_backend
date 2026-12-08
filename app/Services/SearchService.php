@@ -111,7 +111,7 @@ class SearchService
 
     public function closeOverdue(Builder $searches): void
     {
-        $searches->whereNull('ended_at')->where('closes_at', '<=', now())->lazyById()->each(function (Search $search) {
+        $searches->with(['client', 'code'])->whereNull('ended_at')->where('closes_at', '<=', now())->lazyById()->each(function (Search $search) {
             try {
                 $this->close($search);
             } catch (Throwable $e) {
@@ -195,8 +195,8 @@ class SearchService
         return 2 * 6371 * asin(min(1, sqrt($a)));
     }
 
-    /** Relit la recherche en la verrouillant : une pharmacie a pu répondre entre-temps. */
-    private function lock(Search $search): void
+    /** Relit la recherche en la verrouillant (une pharmacie a pu répondre entre-temps). À réserver à une transaction. */
+    public function lock(Search $search): void
     {
         $search->setRawAttributes(Search::lockForUpdate()->findOrFail($search->id)->getAttributes(), true);
     }

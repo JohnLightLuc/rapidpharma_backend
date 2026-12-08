@@ -45,6 +45,18 @@ class Search extends Model
         return in_array($this->status, ['no_answer', 'recredited'], true) && $this->media_purged_at === null && $this->code->isUsable();
     }
 
+    /** Les réponses restent réservables jusqu'à la fin du code, même après le délai de réponse. */
+    public function canReserve(): bool
+    {
+        return $this->status === 'answered' && $this->code->expires_at->isFuture();
+    }
+
+    /** Dernière réservation : la seule qui puisse être active. */
+    public function lastReservation(): ?Reservation
+    {
+        return $this->reservations->sortByDesc('id')->first();
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
