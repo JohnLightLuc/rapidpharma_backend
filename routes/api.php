@@ -62,6 +62,9 @@ Route::prefix('client')->name('client.')->group(function () {
                 });
 
                 Route::middleware('service:boite_pharmacie')->group(function () {
+                    Route::get('boxes/nearest', [Client\Health\BoxController::class, 'nearest'])->name('boxes.nearest');
+                    Route::post('boxes/scan', [Client\Health\BoxController::class, 'scan'])->name('boxes.scan');
+                    Route::post('boxes/deposits', [Client\Health\BoxController::class, 'deposit'])->name('boxes.deposit');
                     Route::post('cabinet/{id}/photo', [Client\Health\CabinetController::class, 'storePhoto'])->whereNumber('id')->name('cabinet.photo');
                     Route::delete('cabinet/{id}/photo', [Client\Health\CabinetController::class, 'destroyPhoto'])->whereNumber('id')->name('cabinet.photo.destroy');
                     Route::apiResource('cabinet', Client\Health\CabinetController::class)->parameter('cabinet', 'id')->whereNumber('id');
@@ -146,6 +149,13 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
             Route::post('reservations/{reservation}/refuse', [Pharmacy\ReservationController::class, 'refuse'])->whereNumber('reservation')->name('reservations.refuse');
         });
 
+        Route::middleware('right:box')->group(function () {
+            Route::get('box', [Pharmacy\BoxController::class, 'show'])->name('box');
+            Route::get('box/deposits', [Pharmacy\BoxController::class, 'deposits'])->name('box.deposits');
+            Route::get('box/collections', [Pharmacy\BoxController::class, 'collections'])->name('box.collections');
+            Route::post('box/collect', [Pharmacy\BoxController::class, 'collect'])->name('box.collect');
+        });
+
         Route::get('team', [Pharmacy\TeamController::class, 'index'])->middleware('right:team')->name('team');
         Route::middleware('right:titulaire')->group(function () {
             Route::post('team', [Pharmacy\TeamController::class, 'store'])->name('team.store');
@@ -173,6 +183,20 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:kyc,w')->group(function () {
             Route::put('applications/{pharmacy:code}/documents/{type}', [Admin\ApplicationController::class, 'check'])->name('applications.check');
             Route::post('applications/{pharmacy:code}/decision', [Admin\ApplicationController::class, 'decide'])->name('applications.decide');
+        });
+
+        // Box de collecte
+        Route::middleware('admin:boxes')->group(function () {
+            Route::get('boxes', [Admin\BoxController::class, 'index'])->name('boxes');
+            Route::get('boxes/{box:code}', [Admin\BoxController::class, 'show'])->name('boxes.show');
+            Route::get('boxes/{box:code}/deposits', [Admin\BoxController::class, 'deposits'])->name('boxes.deposits');
+            Route::get('boxes/{box:code}/collections', [Admin\BoxController::class, 'collections'])->name('boxes.collections');
+        });
+        Route::middleware('admin:boxes,w')->group(function () {
+            Route::post('boxes', [Admin\BoxController::class, 'store'])->name('boxes.store');
+            Route::patch('boxes/{box:code}', [Admin\BoxController::class, 'update'])->name('boxes.update');
+            Route::post('boxes/{box:code}/photo', [Admin\BoxController::class, 'photo'])->name('boxes.photo');
+            Route::post('boxes/{box:code}/collect', [Admin\BoxController::class, 'collect'])->name('boxes.collect');
         });
 
         // Administrateurs et journal

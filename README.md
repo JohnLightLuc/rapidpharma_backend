@@ -48,4 +48,5 @@ vendor/bin/pint
 - [API · Réservations et avis](docs/api-reservations.md)
 - [API · Porte-monnaie et abonnements](docs/api-porte-monnaie-abonnements.md)
 - [API · Espace santé du patient](docs/api-sante.md)
+- [API · Box de collecte](docs/api-box.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

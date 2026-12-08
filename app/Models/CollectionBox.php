@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPhoto;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CollectionBox extends Model
 {
+    use HasPhoto;
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -16,6 +19,17 @@ class CollectionBox extends Model
             'installed_at' => 'datetime',
             'last_collected_at' => 'datetime',
         ];
+    }
+
+    public function fillPercent(): int
+    {
+        return (int) min(100, round($this->fill / max(1, $this->capacity) * 100));
+    }
+
+    /** À vider : seuil de la RG-85 atteint. */
+    public function needsEmptying(): bool
+    {
+        return $this->fillPercent() >= config('rapidpharma.box.alert');
     }
 
     public function pharmacy(): BelongsTo

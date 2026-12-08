@@ -44,7 +44,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('collection_box_id')->constrained()->cascadeOnDelete();
             $table->unsignedSmallInteger('items');
-            $table->string('collected_by_type'); // pharmacy | admin
+            $table->string('collected_by_type'); // pharmacy_user | admin
             $table->unsignedBigInteger('collected_by_id');
             $table->dateTime('collected_at');
         });

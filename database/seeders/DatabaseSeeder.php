@@ -38,6 +38,7 @@ class DatabaseSeeder extends Seeder
             'titulaire' => 'Dr Koffi Jean', 'status' => 'active', 'validated_at' => now(),
         ]);
         PharmacyUser::updateOrCreate(['phone' => '0172305514'], ['pharmacy_id' => $pharmacy->id, 'name' => 'Dr Koffi Jean', 'role' => 'titulaire', 'rights' => []]);
+        $pharmacy->box()->firstOrCreate([], ['code' => 'BX-0141', 'qr_payload' => 'RAPIDPHARMA-BOX-BX-0141', 'description' => "Box verte, à gauche de l'entrée.", 'installed_at' => now()]);
         foreach (['Amlodipine 5 mg', 'Amoxicilline 500 mg', 'Amoxicilline 1 g', 'Ampicilline 500 mg', 'Coartem 80/480', 'Doliprane 1 g', 'Paracétamol 1 g'] as $name) {
             Product::firstOrCreate(['name' => $name]);
         }

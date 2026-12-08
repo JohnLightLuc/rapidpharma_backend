@@ -38,6 +38,9 @@ return [
         'low_stock_days' => 3,
     ],
 
+    // Box de collecte : capacité en produits, et seuil « à vider » en %.
+    'box' => ['capacity' => 40, 'alert' => 85],
+
     // Administrateurs : durée d'une connexion et d'une invitation, en heures.
     'admin' => ['session' => 12, 'invitation' => 48],
 

@@ -6,7 +6,7 @@ use App\Support\Photo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-/** Photo d'un produit de l'espace santé (photo_path) ; le fichier disparaît avec l'élément. */
+/** Photo facultative (photo_path) ; le fichier disparaît avec l'élément. */
 trait HasPhoto
 {
     protected static function bootHasPhoto(): void
@@ -14,10 +14,10 @@ trait HasPhoto
         static::deleted(fn (self $model) => $model->photo_path && Storage::delete($model->photo_path));
     }
 
-    public function replacePhoto(?UploadedFile $file): void
+    public function replacePhoto(?UploadedFile $file, string $folder = 'health'): void
     {
         $old = $this->photo_path;
-        $this->update(['photo_path' => $file ? Photo::store($file, 'health', 1200) : null]);
+        $this->update(['photo_path' => $file ? Photo::store($file, $folder, 1200) : null]);
         if ($old) {
             Storage::delete($old);
         }
