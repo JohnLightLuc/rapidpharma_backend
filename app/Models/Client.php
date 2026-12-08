@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Support\Plans;
 use App\Support\SearchSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -78,10 +80,27 @@ class Client extends Authenticatable
         return Str::substr($this->phone, 0, 2).' •• •• •• '.Str::substr($this->phone, -2);
     }
 
-    /** Notification affichée dans l'application. */
-    public function inform(string $type, string $title, string $body, array $data = []): void
+    /** Patients dont un abonnement en cours comprend ce service (config/rapidpharma.php, plans). */
+    public function scopeWithService(Builder $query, string $service): void
     {
-        $this->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => compact('title', 'body') + $data]);
+        $plans = array_keys(array_filter(Plans::all(), fn (array $plan) => in_array($service, $plan['services'], true)));
+        $query->whereHas('subscriptions', fn (Builder $subscriptions) => $subscriptions->where('status', 'active')->whereIn('plan', $plans)->whereDate('starts_at', '<=', now())->whereDate('ends_at', '>=', now()));
+    }
+
+    /** Patients à prévenir pour ce service de l'espace santé. */
+    public function scopeRemindable(Builder $query, string $service): void
+    {
+        $query->where('status', 'active')->whereNull('anonymized_at')->where('notify_health', true)->withService($service);
+    }
+
+    /** Notification affichée dans l'application. $id : pour ne jamais envoyer deux fois la même. */
+    public function inform(string $type, string $title, string $body, array $data = [], ?string $id = null): void
+    {
+        $id ??= (string) Str::uuid();
+        if ($this->notifications()->whereKey($id)->exists()) {
+            return;
+        }
+        $this->notifications()->create(['id' => $id, 'type' => $type, 'data' => compact('title', 'body') + $data]);
     }
 
     public function addresses(): HasMany

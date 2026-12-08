@@ -19,6 +19,18 @@ class Appointment extends Model
         ];
     }
 
+    /** Rappels proposés, en heures avant le rendez-vous. */
+    public const REMINDERS = ['1h' => 1, '3h' => 3, '1d' => 24, '2d' => 48, '1w' => 168];
+
+    public function state(): string
+    {
+        return match (true) {
+            $this->cancelled_at !== null => 'cancelled',
+            $this->scheduled_at->isPast() => 'past',
+            default => 'upcoming',
+        };
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

@@ -30,6 +30,14 @@ return [
     ],
     'subscription_notice_days' => 7, // rappel avant l'échéance ; le renouvellement est possible à partir de ce jour
 
+    // Espace santé : natures de produit et unités de dosage proposées.
+    'health' => [
+        'forms' => ['Comprimé', 'Gélule', 'Sachet', 'Sirop', 'Suspension buvable', 'Gouttes', 'Pommade / crème', 'Injectable', 'Suppositoire', 'Spray / inhalateur', 'Patch', 'Autre'],
+        'units' => ['µg', 'mg', 'g', 'mL', 'L', 'mg/mL', 'mg/5 mL', 'mg/g', '%', 'UI/mL', 'µg/dose', 'mg/dose', 'mg/24 h', 'µg/h', 'UI', 'mmol', 'goutte'],
+        'max_items' => 100, // par patient, pour chaque liste
+        'low_stock_days' => 3,
+    ],
+
     // Administrateurs : durée d'une connexion et d'une invitation, en heures.
     'admin' => ['session' => 12, 'invitation' => 48],
 

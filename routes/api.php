@@ -43,6 +43,31 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::get('pharmacies', [Client\PharmacyController::class, 'index'])->name('pharmacies');
             Route::get('pharmacies/{code}', [Client\PharmacyController::class, 'show'])->name('pharmacies.show');
 
+            // Espace santé, compris dans l'abonnement annuel
+            Route::prefix('health')->name('health.')->group(function () {
+                Route::get('options', [Client\Health\MedicationController::class, 'options'])->name('options');
+
+                Route::middleware('service:rappels')->group(function () {
+                    Route::get('intakes', [Client\Health\MedicationController::class, 'day'])->name('intakes');
+                    Route::post('medications/{id}/intakes', [Client\Health\MedicationController::class, 'record'])->whereNumber('id')->name('medications.record');
+                    Route::post('medications/{id}/photo', [Client\Health\MedicationController::class, 'storePhoto'])->whereNumber('id')->name('medications.photo');
+                    Route::delete('medications/{id}/photo', [Client\Health\MedicationController::class, 'destroyPhoto'])->whereNumber('id')->name('medications.photo.destroy');
+                    Route::apiResource('medications', Client\Health\MedicationController::class)->parameter('medications', 'id')->whereNumber('id');
+                });
+
+                Route::middleware('service:rendez_vous')->group(function () {
+                    Route::post('appointments/{id}/cancel', [Client\Health\AppointmentController::class, 'cancel'])->whereNumber('id')->name('appointments.cancel');
+                    Route::post('appointments/{id}/restore', [Client\Health\AppointmentController::class, 'restore'])->whereNumber('id')->name('appointments.restore');
+                    Route::apiResource('appointments', Client\Health\AppointmentController::class)->parameter('appointments', 'id')->whereNumber('id');
+                });
+
+                Route::middleware('service:boite_pharmacie')->group(function () {
+                    Route::post('cabinet/{id}/photo', [Client\Health\CabinetController::class, 'storePhoto'])->whereNumber('id')->name('cabinet.photo');
+                    Route::delete('cabinet/{id}/photo', [Client\Health\CabinetController::class, 'destroyPhoto'])->whereNumber('id')->name('cabinet.photo.destroy');
+                    Route::apiResource('cabinet', Client\Health\CabinetController::class)->parameter('cabinet', 'id')->whereNumber('id');
+                });
+            });
+
             Route::get('wallet', Client\WalletController::class)->name('wallet');
             Route::get('subscriptions', [Client\SubscriptionController::class, 'index'])->name('subscriptions');
             Route::post('subscriptions', [Client\SubscriptionController::class, 'store'])->name('subscriptions.store');
