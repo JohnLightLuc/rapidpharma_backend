@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\Admin;
 use App\Models\Client;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +28,10 @@ class WalletService
         $this->move($client, -$amount, $type, $reference);
     }
 
-    public function credit(Client $client, int $amount, string $type, string $reference): void
+    /** $by : administrateur à l'origine du mouvement, s'il n'est pas automatique. */
+    public function credit(Client $client, int $amount, string $type, string $reference, ?Admin $by = null): void
     {
-        $this->move($client, $amount, $type, $reference);
+        $this->move($client, $amount, $type, $reference, $by);
     }
 
     private function ref(): string
@@ -44,19 +46,19 @@ class WalletService
         throw new RuntimeException('Aucune référence de paiement libre.');
     }
 
-    private function move(Client $client, int $amount, string $type, string $reference): void
+    private function move(Client $client, int $amount, string $type, string $reference, ?Admin $by = null): void
     {
         if ($amount === 0) {
             return;
         }
-        DB::transaction(function () use ($client, $amount, $type, $reference) {
+        DB::transaction(function () use ($client, $amount, $type, $reference, $by) {
             $wallet = Client::lockForUpdate()->findOrFail($client->id)->wallet;
             if ($wallet + $amount < 0) {
                 throw new ApiException(402, 'wallet_insufficient', 'Votre solde est insuffisant. Rechargez votre porte-monnaie.', ['amount' => -$amount, 'wallet' => $wallet]);
             }
             $client->forceFill(['wallet' => $wallet])->syncOriginalAttribute('wallet');
             $client->update(['wallet' => $wallet + $amount]);
-            $client->walletTransactions()->create(compact('type', 'amount', 'reference'));
+            $client->walletTransactions()->create(compact('type', 'amount', 'reference') + ['admin_id' => $by?->id]);
         });
     }
 }

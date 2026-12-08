@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Http\Resources\PharmacyUserResource;
+use App\Models\Concerns\Informable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,7 +14,7 @@ use Laravel\Sanctum\HasApiTokens;
 /** Membre d'équipe d'une pharmacie. Même compte sur le web et sur l'application mobile. */
 class PharmacyUser extends Authenticatable
 {
-    use HasApiTokens, Notifiable, SoftDeletes;
+    use HasApiTokens, Informable, Notifiable, SoftDeletes;
 
     protected $guarded = ['id'];
 

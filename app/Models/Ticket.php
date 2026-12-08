@@ -9,6 +9,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Ticket extends Model
 {
+    public const CATEGORIES = ['recredit', 'signalement', 'paiement', 'technique', 'box', 'autre'];
+
+    public const STATUSES = ['new' => 'Nouveau', 'in_progress' => 'En cours', 'waiting' => 'En attente du demandeur', 'solved' => 'Résolu', 'closed' => 'Clôturé'];
+
+    public const PRIORITIES = ['haute', 'normale', 'basse'];
+
+    public const CLOSE_REASONS = ['Résolu', 'Recrédit effectué', 'Sans suite', 'Doublon'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array

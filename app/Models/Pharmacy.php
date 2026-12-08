@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Pharmacy extends Model
 {
@@ -54,6 +55,11 @@ class Pharmacy extends Model
     public function users(): HasMany
     {
         return $this->hasMany(PharmacyUser::class);
+    }
+
+    public function tickets(): MorphMany
+    {
+        return $this->morphMany(Ticket::class, 'requester', 'origin', 'requester_id');
     }
 
     public function box(): HasOne

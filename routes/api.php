@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganismeController;
 use App\Http\Controllers\Pharmacy;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // Toutes les routes sont préfixées par /api/v1 (voir bootstrap/app.php).
@@ -31,8 +33,14 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::put('me/organismes', [Client\ProfileController::class, 'syncOrganismes'])->name('me.organismes');
             Route::post('me/organismes', [OrganismeController::class, 'storeForClient'])->middleware('throttle:declare')->name('me.organismes.store');
 
-            Route::get('notifications', [Client\NotificationController::class, 'index'])->name('notifications');
-            Route::post('notifications/read', [Client\NotificationController::class, 'read'])->name('notifications.read');
+            Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+            Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+            // Support
+            Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
+            Route::post('tickets', [TicketController::class, 'store'])->middleware('throttle:tickets')->name('tickets.store');
+            Route::get('tickets/{ref}', [TicketController::class, 'show'])->name('tickets.show');
+            Route::post('tickets/{ref}/messages', [TicketController::class, 'reply'])->name('tickets.reply');
 
             Route::get('me/addresses', [Client\AddressController::class, 'index'])->name('addresses');
             Route::post('me/addresses', [Client\AddressController::class, 'store'])->name('addresses.store');
@@ -110,6 +118,14 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::post('auth/logout', [Pharmacy\AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [Pharmacy\AuthController::class, 'me'])->name('me');
+
+        // Support et notifications : tous les membres, même avant la validation
+        Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
+        Route::post('tickets', [TicketController::class, 'store'])->middleware('throttle:tickets')->name('tickets.store');
+        Route::get('tickets/{ref}', [TicketController::class, 'show'])->name('tickets.show');
+        Route::post('tickets/{ref}/messages', [TicketController::class, 'reply'])->name('tickets.reply');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
         // Pharmacie validée, tous les membres
         Route::middleware('right')->group(function () {
@@ -197,6 +213,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('boxes/{box:code}', [Admin\BoxController::class, 'update'])->name('boxes.update');
             Route::post('boxes/{box:code}/photo', [Admin\BoxController::class, 'photo'])->name('boxes.photo');
             Route::post('boxes/{box:code}/collect', [Admin\BoxController::class, 'collect'])->name('boxes.collect');
+        });
+
+        // Tickets de support
+        Route::middleware('admin:tickets')->group(function () {
+            Route::get('tickets', [Admin\TicketController::class, 'index'])->name('tickets');
+            Route::get('tickets/options', [Admin\TicketController::class, 'options'])->name('tickets.options');
+            Route::get('tickets/{ticket:ref}', [Admin\TicketController::class, 'show'])->name('tickets.show');
+        });
+        Route::middleware('admin:tickets,w')->group(function () {
+            Route::patch('tickets/{ticket:ref}', [Admin\TicketController::class, 'update'])->name('tickets.update');
+            Route::post('tickets/{ticket:ref}/take', [Admin\TicketController::class, 'take'])->name('tickets.take');
+            Route::post('tickets/{ticket:ref}/messages', [Admin\TicketController::class, 'reply'])->name('tickets.reply');
+            Route::post('tickets/{ticket:ref}/recredit', [Admin\TicketController::class, 'recredit'])->name('tickets.recredit');
+            Route::post('tickets/{ticket:ref}/close', [Admin\TicketController::class, 'close'])->name('tickets.close');
+            Route::post('tickets/{ticket:ref}/reopen', [Admin\TicketController::class, 'reopen'])->name('tickets.reopen');
         });
 
         // Administrateurs et journal

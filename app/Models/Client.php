@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Models\Concerns\Informable;
 use App\Support\Plans;
 use App\Support\SearchSettings;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use RuntimeException;
 /** Patient. Son téléphone est son identifiant de connexion. */
 class Client extends Authenticatable
 {
-    use HasApiTokens, Notifiable;
+    use HasApiTokens, Informable, Notifiable;
 
     protected $guarded = ['id'];
 
@@ -91,16 +92,6 @@ class Client extends Authenticatable
     public function scopeRemindable(Builder $query, string $service): void
     {
         $query->where('status', 'active')->whereNull('anonymized_at')->where('notify_health', true)->withService($service);
-    }
-
-    /** Notification affichée dans l'application. $id : pour ne jamais envoyer deux fois la même. */
-    public function inform(string $type, string $title, string $body, array $data = [], ?string $id = null): void
-    {
-        $id ??= (string) Str::uuid();
-        if ($this->notifications()->whereKey($id)->exists()) {
-            return;
-        }
-        $this->notifications()->create(['id' => $id, 'type' => $type, 'data' => compact('title', 'body') + $data]);
     }
 
     public function addresses(): HasMany
@@ -176,6 +167,11 @@ class Client extends Authenticatable
     public function dataExports(): HasMany
     {
         return $this->hasMany(ClientDataExport::class);
+    }
+
+    public function tickets(): MorphMany
+    {
+        return $this->morphMany(Ticket::class, 'requester', 'origin', 'requester_id');
     }
 
     public function pushDevices(): MorphMany
