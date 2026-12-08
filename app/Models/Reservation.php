@@ -49,7 +49,7 @@ class Reservation extends Model
 
     public function agent(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'picked_by');
+        return $this->belongsTo(PharmacyUser::class, 'picked_by')->withTrashed();
     }
 
     public function review(): HasOne

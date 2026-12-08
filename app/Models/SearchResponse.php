@@ -28,6 +28,6 @@ class SearchResponse extends Model
 
     public function author(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id');
+        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id')->withTrashed();
     }
 }

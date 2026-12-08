@@ -98,6 +98,7 @@ Autres tables : `products` (suggestions de la recherche par nom), `settings` (ta
 | Un paiement ne crée qu'une réservation ou un abonnement | `payment_id` unique |
 | Un téléphone par membre de pharmacie | `pharmacy_users.phone` unique |
 | Une garde par pharmacie et par date de début | `garde_shifts` unique (`pharmacy_id`, `starts_at`) |
+| Un membre retiré reste dans l'historique | `pharmacy_users.deleted_at` ; `phone` et `email` vidés |
 | Un avis par recherche | `reviews.search_id` unique |
 | Une prise enregistrée une seule fois | `medication_intakes` unique (`medication_id`, `scheduled_at`) |
 | Un appareil déconnecté ne reçoit plus de push | `push_devices` supprimé avec le jeton d'API |

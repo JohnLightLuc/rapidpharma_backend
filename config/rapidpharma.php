@@ -21,6 +21,17 @@ return [
     // Adresse du back office, pour le lien des invitations.
     'backoffice_url' => env('BACKOFFICE_URL', 'http://localhost:8001'),
 
+    // Services qu'une pharmacie peut proposer.
+    'services' => [
+        'tension' => 'Tension artérielle',
+        'glycemie' => 'Glycémie',
+        'pesee' => 'Pesée',
+        'conseil' => 'Conseil',
+        'vaccination' => 'Vaccination',
+        'paludisme' => 'Test de paludisme',
+        'orthopedie' => 'Orthopédie',
+    ],
+
     // Villes proposées à l'inscription d'une pharmacie ; la commune n'est demandée qu'à Abidjan.
     'villes' => ['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Daloa', 'Korhogo', 'Man', 'Gagnoa', 'Abengourou', 'Divo', 'Soubré', 'Bondoukou', 'Grand-Bassam', 'Autre'],
     'communes' => ['Abobo', 'Adjamé', 'Anyama', 'Attécoubé', 'Bingerville', 'Cocody', 'Koumassi', 'Marcory', 'Plateau', 'Port-Bouët', 'Songon', 'Treichville', 'Yopougon'],

@@ -25,7 +25,7 @@ class Article extends Model
 
     public function writer(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id');
+        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id')->withTrashed();
     }
 
     public function likers(): BelongsToMany

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClient;
+use App\Http\Middleware\EnsurePharmacyRight;
 use App\Http\Middleware\EnsurePharmacyUser;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->throttleApi();
-        $middleware->alias(['admin' => EnsureAdmin::class, 'client' => EnsureClient::class, 'pharmacy' => EnsurePharmacyUser::class]);
+        $middleware->alias(['admin' => EnsureAdmin::class, 'client' => EnsureClient::class, 'pharmacy' => EnsurePharmacyUser::class, 'right' => EnsurePharmacyRight::class]);
         // Aucune page de connexion : un appel non authentifié reçoit un 401 JSON.
         $middleware->redirectGuestsTo(fn () => null);
     })

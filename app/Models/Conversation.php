@@ -40,7 +40,7 @@ class Conversation extends Model
 
     public function closer(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'closed_by');
+        return $this->belongsTo(PharmacyUser::class, 'closed_by')->withTrashed();
     }
 
     public function messages(): HasMany

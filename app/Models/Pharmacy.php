@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -13,6 +14,9 @@ class Pharmacy extends Model
 
     /** Statuts d'une pharmacie dont le dossier a été validé. */
     public const VALIDATED = ['active', 'inactive', 'suspended'];
+
+    /** Clés des horaires : ['lun' => ['open' => '07:30', 'close' => '20:00'], 'dim' => null]. */
+    public const DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
 
     protected function casts(): array
     {
@@ -90,6 +94,17 @@ class Pharmacy extends Model
     public function gardeShifts(): HasMany
     {
         return $this->hasMany(GardeShift::class);
+    }
+
+    public function organismesUpdatedBy(): BelongsTo
+    {
+        return $this->belongsTo(PharmacyUser::class, 'organismes_updated_by')->withTrashed();
+    }
+
+    /** La liste des prises en charge doit être confirmée une fois par trimestre. */
+    public function organismesToConfirm(): bool
+    {
+        return $this->organismes_confirmed_at === null || $this->organismes_confirmed_at->lt(now()->startOfQuarter());
     }
 
     public function organismes(): BelongsToMany

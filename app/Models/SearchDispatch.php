@@ -29,6 +29,6 @@ class SearchDispatch extends Model
 
     public function handler(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'handled_by');
+        return $this->belongsTo(PharmacyUser::class, 'handled_by')->withTrashed();
     }
 }

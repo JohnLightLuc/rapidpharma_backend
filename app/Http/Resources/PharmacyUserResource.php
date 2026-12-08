@@ -17,7 +17,7 @@ class PharmacyUserResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
             'role' => $this->role,
-            'rights' => array_values(array_filter(array_keys(config('rights')), $this->hasRight(...))),
+            'rights' => $this->grantedRights(),
             'pharmacy' => [
                 'code' => $this->pharmacy->code,
                 'name' => $this->pharmacy->name,

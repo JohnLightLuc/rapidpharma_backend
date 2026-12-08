@@ -31,7 +31,7 @@ class SearchCode extends Model
 
     public function issuer(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'issued_by');
+        return $this->belongsTo(PharmacyUser::class, 'issued_by')->withTrashed();
     }
 
     public function searches(): HasMany

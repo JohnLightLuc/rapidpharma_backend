@@ -51,6 +51,28 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::post('auth/logout', [Pharmacy\AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [Pharmacy\AuthController::class, 'me'])->name('me');
+
+        // Pharmacie validée, tous les membres
+        Route::middleware('right')->group(function () {
+            Route::get('profile', [Pharmacy\ProfileController::class, 'show'])->name('profile');
+            Route::put('availability', [Pharmacy\ProfileController::class, 'availability'])->name('availability');
+            Route::get('garde', Pharmacy\GardeController::class)->name('garde');
+        });
+
+        Route::middleware('right:agr')->group(function () {
+            Route::patch('profile', [Pharmacy\ProfileController::class, 'update'])->name('profile.update');
+            Route::post('profile/organismes', [Pharmacy\ProfileController::class, 'declareOrganisme'])->middleware('throttle:declare')->name('profile.organismes.store');
+            Route::post('profile/organismes/confirm', [Pharmacy\ProfileController::class, 'confirmOrganismes'])->name('profile.organismes.confirm');
+            Route::put('profile/organismes/{organisme}', [Pharmacy\ProfileController::class, 'addOrganisme'])->whereNumber('organisme')->name('profile.organismes.add');
+            Route::delete('profile/organismes/{organisme}', [Pharmacy\ProfileController::class, 'removeOrganisme'])->whereNumber('organisme')->name('profile.organismes.remove');
+        });
+
+        Route::get('team', [Pharmacy\TeamController::class, 'index'])->middleware('right:team')->name('team');
+        Route::middleware('right:titulaire')->group(function () {
+            Route::post('team', [Pharmacy\TeamController::class, 'store'])->name('team.store');
+            Route::patch('team/{member}', [Pharmacy\TeamController::class, 'update'])->whereNumber('member')->name('team.update');
+            Route::delete('team/{member}', [Pharmacy\TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
+        });
     });
 });
 

@@ -20,6 +20,6 @@ class PharmacyActivity extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id');
+        return $this->belongsTo(PharmacyUser::class, 'pharmacy_user_id')->withTrashed();
     }
 }
