@@ -34,6 +34,15 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::get('notifications', [Client\NotificationController::class, 'index'])->name('notifications');
             Route::post('notifications/read', [Client\NotificationController::class, 'read'])->name('notifications.read');
 
+            Route::get('me/addresses', [Client\AddressController::class, 'index'])->name('addresses');
+            Route::post('me/addresses', [Client\AddressController::class, 'store'])->name('addresses.store');
+            Route::put('me/addresses/{address}', [Client\AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
+            Route::post('me/addresses/{address}/default', [Client\AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
+            Route::delete('me/addresses/{address}', [Client\AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
+
+            Route::get('pharmacies', [Client\PharmacyController::class, 'index'])->name('pharmacies');
+            Route::get('pharmacies/{code}', [Client\PharmacyController::class, 'show'])->name('pharmacies.show');
+
             Route::get('wallet', Client\WalletController::class)->name('wallet');
             Route::get('subscriptions', [Client\SubscriptionController::class, 'index'])->name('subscriptions');
             Route::post('subscriptions', [Client\SubscriptionController::class, 'store'])->name('subscriptions.store');

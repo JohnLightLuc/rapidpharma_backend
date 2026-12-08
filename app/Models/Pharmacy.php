@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -103,6 +104,50 @@ class Pharmacy extends Model
     public function gardeShifts(): HasMany
     {
         return $this->hasMany(GardeShift::class);
+    }
+
+    public function currentGarde(): HasOne
+    {
+        return $this->hasOne(GardeShift::class)->current()->orderByDesc('ends_at');
+    }
+
+    /** Horaires dans l'ordre des jours : MySQL ne garde pas l'ordre des clés JSON. */
+    public function orderedHours(): ?array
+    {
+        return $this->hours === null ? null : array_merge(array_fill_keys(self::DAYS, null), $this->hours);
+    }
+
+    /**
+     * Ouverture à cet instant ; une pharmacie de garde est ouverte jour et nuit.
+     *
+     * @return array{is_open: ?bool, closes_at: ?string, opens_at: ?string} is_open : null si les horaires ne sont pas renseignés
+     */
+    public function opening(): array
+    {
+        if ($this->currentGarde) {
+            return ['is_open' => true, 'closes_at' => $this->currentGarde->ends_at->toIso8601String(), 'opens_at' => null];
+        }
+        if ($this->hours === null) {
+            return ['is_open' => null, 'closes_at' => null, 'opens_at' => null];
+        }
+
+        $now = CarbonImmutable::now();
+        for ($i = 0; $i <= 7; $i++) {
+            $day = $now->addDays($i);
+            if (! $slot = $this->hours[self::DAYS[$day->dayOfWeekIso - 1]] ?? null) {
+                continue;
+            }
+            $open = $day->setTimeFromTimeString($slot['open']);
+            $close = $day->setTimeFromTimeString($slot['close']);
+            if ($now->lt($open)) {
+                return ['is_open' => false, 'closes_at' => null, 'opens_at' => $open->toIso8601String()];
+            }
+            if ($now->lt($close)) {
+                return ['is_open' => true, 'closes_at' => $close->toIso8601String(), 'opens_at' => null];
+            }
+        }
+
+        return ['is_open' => false, 'closes_at' => null, 'opens_at' => null];
     }
 
     public function organismesUpdatedBy(): BelongsTo

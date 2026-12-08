@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Organisme;
 use App\Models\Pharmacy;
 use App\Models\Search;
+use App\Support\Geo;
 use App\Support\Photo;
 use App\Support\SearchSettings;
 use Illuminate\Database\Eloquent\Builder;
@@ -184,15 +185,8 @@ class SearchService
             ->whereBetween('lat', [$lat - $dLat, $lat + $dLat])->whereBetween('lng', [$lng - $dLng, $lng + $dLng])
             ->when($data['organisme_id'] ?? null, fn ($query, $id) => $query->whereHas('organismes', fn ($organismes) => $organismes->whereKey($id)->whereIn('status', Organisme::LISTED)))
             ->get(['id', 'lat', 'lng'])
-            ->mapWithKeys(fn (Pharmacy $pharmacy) => [$pharmacy->id => $this->distance($lat, $lng, (float) $pharmacy->lat, (float) $pharmacy->lng)])
+            ->mapWithKeys(fn (Pharmacy $pharmacy) => [$pharmacy->id => Geo::distance($lat, $lng, (float) $pharmacy->lat, (float) $pharmacy->lng)])
             ->filter(fn (float $km) => $km <= $radius);
-    }
-
-    private function distance(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $a = sin(deg2rad($lat2 - $lat1) / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin(deg2rad($lng2 - $lng1) / 2) ** 2;
-
-        return 2 * 6371 * asin(min(1, sqrt($a)));
     }
 
     /** Relit la recherche en la verrouillant (une pharmacie a pu répondre entre-temps). À réserver à une transaction. */

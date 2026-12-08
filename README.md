@@ -43,6 +43,7 @@ vendor/bin/pint
 - [API · Inscription d'une pharmacie](docs/api-inscription-pharmacie.md)
 - [API · Connexion d'un membre de pharmacie](docs/api-connexion-pharmacie.md)
 - [API · Équipe, profil et garde d'une pharmacie](docs/api-equipe-profil-pharmacie.md)
+- [API · Pharmacies et adresses du patient](docs/api-pharmacies-adresses.md)
 - [API · Codes et recherches](docs/api-codes-recherches.md)
 - [API · Réservations et avis](docs/api-reservations.md)
 - [API · Porte-monnaie et abonnements](docs/api-porte-monnaie-abonnements.md)

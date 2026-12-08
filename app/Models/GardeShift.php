@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,12 @@ class GardeShift extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
         ];
+    }
+
+    /** Garde en cours, d'un planning publié (RG-101). */
+    public function scopeCurrent(Builder $query): void
+    {
+        $query->where('starts_at', '<=', now())->where('ends_at', '>', now())->whereRelation('planning', 'status', 'published');
     }
 
     public function planning(): BelongsTo

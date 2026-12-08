@@ -27,8 +27,7 @@ class PharmacyProfileResource extends JsonResource
             'phone' => $this->phone,
             'mobile' => $this->mobile,
             'email' => $this->email,
-            // MySQL ne garde pas l'ordre des clés : les jours sont remis dans l'ordre.
-            'hours' => $this->hours === null ? null : array_merge(array_fill_keys(Pharmacy::DAYS, null), $this->hours),
+            'hours' => $this->orderedHours(),
             'services' => collect(config('rapidpharma.services'))->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label, 'active' => in_array($key, $this->services ?? [], true)])->values(),
             'organismes' => OrganismeResource::collection($this->organismes()->whereIn('status', Organisme::LISTED)->orderBy('name')->get()),
             'organismes_updated_at' => $this->organismes_updated_at?->toIso8601String(),
