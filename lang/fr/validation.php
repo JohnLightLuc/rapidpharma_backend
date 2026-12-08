@@ -1,0 +1,42 @@
+<?php
+
+return [
+    'after' => 'Le champ :attribute doit être une date postérieure au :date.',
+    'before_or_equal' => 'Le champ :attribute ne peut pas être dans le futur.',
+    'boolean' => 'Le champ :attribute doit être vrai ou faux.',
+    'date_format' => 'Le champ :attribute doit être une date au format AAAA-MM-JJ.',
+    'digits' => 'Le champ :attribute doit contenir :digits chiffres.',
+    'dimensions' => 'L\'image doit mesurer entre 64 et 4100 pixels de côté.',
+    'distinct' => 'Le champ :attribute contient un doublon.',
+    'exists' => 'Cette valeur n\'existe pas ou n\'est plus disponible.',
+    'file' => 'Le champ :attribute doit être un fichier.',
+    'email' => 'Entrez une adresse e-mail valide.',
+    'in' => 'La valeur du champ :attribute n\'est pas reconnue.',
+    'integer' => 'Le champ :attribute doit être un nombre entier.',
+    'array' => 'Le champ :attribute doit être une liste.',
+    'max' => [
+        'array' => 'Le champ :attribute ne peut pas contenir plus de :max éléments.',
+        'file' => 'Le fichier ne peut pas dépasser :max Ko.',
+        'string' => 'Le champ :attribute ne peut pas dépasser :max caractères.',
+    ],
+    'mimes' => 'Formats acceptés : :values.',
+    'min' => ['string' => 'Le champ :attribute doit contenir au moins :min caractères.'],
+    'present' => 'Le champ :attribute doit être envoyé.',
+    'uploaded' => 'Le fichier n\'a pas pu être envoyé. Il est peut-être trop lourd.',
+    'regex' => 'Le format du champ :attribute est incorrect.',
+    'required' => 'Le champ :attribute est obligatoire.',
+    'string' => 'Le champ :attribute doit être un texte.',
+
+    'attributes' => [
+        'avatar' => 'photo',
+        'device' => 'appareil',
+        'name' => 'nom',
+        'birth_date' => 'date de naissance',
+        'blood_group' => 'groupe sanguin',
+        'device_name' => 'nom de l\'appareil',
+        'email' => 'e-mail',
+        'phone' => 'téléphone',
+        'prenoms' => 'prénoms',
+        'signup_token' => 'jeton d\'inscription',
+    ],
+];

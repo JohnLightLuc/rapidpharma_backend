@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Admin;
+use App\Models\Client;
+use App\Models\Pharmacy;
+use App\Models\PharmacyUser;
+use App\Sms\LogSmsSender;
+use App\Sms\SmsSender;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use RuntimeException;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(SmsSender::class, function () {
+            // En production, les codes ne doivent ni rester sans envoi ni finir dans les logs.
+            if (config('rapidpharma.sms.driver') !== 'log' || $this->app->isProduction()) {
+                throw new RuntimeException('Aucun fournisseur de SMS configuré (SMS_DRIVER).');
+            }
+
+            return new LogSmsSender;
+        });
+    }
+
+    public function boot(): void
+    {
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Noms courts en base (jetons, appareils, notifications, tickets) plutôt que des noms de classes.
+        Relation::enforceMorphMap([
+            'admin' => Admin::class,
+            'client' => Client::class,
+            'pharmacy' => Pharmacy::class,
+            'pharmacy_user' => PharmacyUser::class,
+        ]);
+
+        // Chaque type de compte a sa propre numérotation : la clé inclut le type de compte.
+        RateLimiter::for('api', function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perMinute(60)->by($user ? $user::class.':'.$user->getAuthIdentifier() : $request->ip());
+        });
+
+        // Ajouts à la liste commune des organismes.
+        RateLimiter::for('declare', fn (Request $request) => Limit::perDay(10)->by($request->user()->getMorphClass().':'.$request->user()->getKey()));
+    }
+}
