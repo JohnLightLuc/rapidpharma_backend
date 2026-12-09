@@ -22,7 +22,7 @@ class AdminTicketResource extends JsonResource
         return [
             ...$this->only('ref', 'origin', 'subject', 'category', 'priority', 'status', 'linked_ref', 'close_reason'),
             'requester' => $requester instanceof Client
-                ? ['id' => $requester->public_id, 'name' => trim("{$requester->prenoms} {$requester->nom}"), 'phone' => $requester->phone]
+                ? ['id' => $requester->public_id, 'name' => trim("{$requester->prenoms} {$requester->nom}"), 'phone' => $requester->anonymized_at ? null : $requester->phone]
                 : ['id' => $requester?->code, 'name' => $requester?->name, 'phone' => $requester?->phone],
             'assignee' => $this->assignee?->only('id', 'name'),
             'messages' => $this->whenLoaded('messages', fn () => $this->messages->map(fn (TicketMessage $message) => [

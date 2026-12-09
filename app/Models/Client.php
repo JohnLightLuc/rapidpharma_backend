@@ -78,6 +78,10 @@ class Client extends Authenticatable
     /** Seule partie du numéro montrée aux pharmacies. */
     public function maskedPhone(): string
     {
+        if ($this->anonymized_at) {
+            return 'Compte supprimé';
+        }
+
         return Str::substr($this->phone, 0, 2).' •• •• •• '.Str::substr($this->phone, -2);
     }
 

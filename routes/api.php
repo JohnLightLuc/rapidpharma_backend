@@ -33,6 +33,10 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::patch('me', [Client\ProfileController::class, 'update'])->name('me.update');
             Route::post('me/avatar', [Client\ProfileController::class, 'storeAvatar'])->name('me.avatar');
             Route::delete('me/avatar', [Client\ProfileController::class, 'destroyAvatar'])->name('me.avatar.destroy');
+            Route::get('me/data', [Client\DataController::class, 'show'])->name('data');
+            Route::post('me/data/exports', [Client\DataController::class, 'export'])->name('data.export');
+            Route::get('me/data/exports/{id}', [Client\DataController::class, 'download'])->whereNumber('id')->name('data.download');
+            Route::delete('me', [Client\DataController::class, 'destroy'])->name('me.destroy');
             Route::put('me/organismes', [Client\ProfileController::class, 'syncOrganismes'])->name('me.organismes');
             Route::post('me/organismes', [OrganismeController::class, 'storeForClient'])->middleware('throttle:declare')->name('me.organismes.store');
 
