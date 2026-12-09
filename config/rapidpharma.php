@@ -24,9 +24,9 @@ return [
 
     // Abonnements : prix en FCFA, durée en mois. Le back office peut modifier les prix (settings, clé plans).
     'plans' => [
-        'mensuel' => ['label' => 'Mensuel', 'price' => 500, 'months' => 1, 'services' => ['recherches_illimitees']],
-        'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees']],
-        'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'rappels', 'boite_pharmacie', 'rendez_vous']],
+        'mensuel' => ['label' => 'Mensuel', 'price' => 500, 'months' => 1, 'services' => ['recherches_illimitees', 'discussions']],
+        'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees', 'discussions']],
+        'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'discussions', 'rappels', 'boite_pharmacie', 'rendez_vous']],
     ],
     'subscription_notice_days' => 7, // rappel avant l'échéance ; le renouvellement est possible à partir de ce jour
 
@@ -36,6 +36,12 @@ return [
         'units' => ['µg', 'mg', 'g', 'mL', 'L', 'mg/mL', 'mg/5 mL', 'mg/g', '%', 'UI/mL', 'µg/dose', 'mg/dose', 'mg/24 h', 'µg/h', 'UI', 'mmol', 'goutte'],
         'max_items' => 100, // par patient, pour chaque liste
         'low_stock_days' => 3,
+    ],
+
+    // Conseils en ligne : thèmes des articles et motifs des discussions.
+    'advice' => [
+        'themes' => ['Médicaments', 'Prévention', 'Paludisme', 'Enfants', 'Grossesse', 'Nutrition', 'Saisons', 'Maladies chroniques'],
+        'topics' => ["Prise d'un médicament", 'Effets indésirables', 'Interaction entre médicaments', 'Grossesse et allaitement', 'Enfant ou nourrisson', 'Autre question'],
     ],
 
     // Box de collecte : capacité en produits, et seuil « à vider » en %.

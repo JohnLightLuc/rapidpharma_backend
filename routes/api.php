@@ -16,6 +16,9 @@ Route::get('status', fn () => response()->json([
 // Commun à tous les comptes connectés
 Route::get('organismes', [OrganismeController::class, 'index'])->middleware('auth:sanctum')->name('organismes');
 
+// Article partagé, lu sans compte (landing page)
+Route::get('articles/{id}', [Client\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
+
 // Application patient
 Route::prefix('client')->name('client.')->group(function () {
     Route::post('auth/code', [Client\AuthController::class, 'sendCode'])->name('auth.code');
@@ -35,6 +38,21 @@ Route::prefix('client')->name('client.')->group(function () {
 
             Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
             Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+            // Conseils en ligne : lecture pour tous, discussions pour les abonnés
+            Route::get('advice/options', [Client\ArticleController::class, 'options'])->name('advice.options');
+            Route::get('articles', [Client\ArticleController::class, 'index'])->name('articles');
+            Route::get('articles/{id}', [Client\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
+            Route::put('articles/{id}/like', [Client\ArticleController::class, 'like'])->whereNumber('id')->name('articles.like');
+            Route::delete('articles/{id}/like', [Client\ArticleController::class, 'unlike'])->whereNumber('id')->name('articles.unlike');
+            Route::post('articles/{id}/share', [Client\ArticleController::class, 'share'])->whereNumber('id')->name('articles.share');
+            Route::post('articles/{id}/report', [Client\ArticleController::class, 'report'])->whereNumber('id')->name('articles.report');
+            Route::get('conversations', [Client\ConversationController::class, 'index'])->name('conversations');
+            Route::get('conversations/{id}', [Client\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
+            Route::middleware('service:discussions')->group(function () {
+                Route::post('conversations', [Client\ConversationController::class, 'store'])->middleware('throttle:conversations')->name('conversations.store');
+                Route::post('conversations/{id}/messages', [Client\ConversationController::class, 'send'])->whereNumber('id')->name('conversations.send');
+            });
 
             // Support
             Route::get('tickets', [TicketController::class, 'index'])->name('tickets');
@@ -165,6 +183,25 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
             Route::post('reservations/{reservation}/refuse', [Pharmacy\ReservationController::class, 'refuse'])->whereNumber('reservation')->name('reservations.refuse');
         });
 
+        Route::middleware('right:art')->group(function () {
+            Route::get('articles', [Pharmacy\ArticleController::class, 'index'])->name('articles');
+            Route::post('articles', [Pharmacy\ArticleController::class, 'store'])->name('articles.store');
+            Route::get('articles/{id}', [Pharmacy\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
+            Route::put('articles/{id}', [Pharmacy\ArticleController::class, 'update'])->whereNumber('id')->name('articles.update');
+            Route::delete('articles/{id}', [Pharmacy\ArticleController::class, 'destroy'])->whereNumber('id')->name('articles.destroy');
+            Route::post('articles/{id}/cover', [Pharmacy\ArticleController::class, 'cover'])->whereNumber('id')->name('articles.cover');
+            Route::post('articles/{id}/submit', [Pharmacy\ArticleController::class, 'submit'])->whereNumber('id')->name('articles.submit');
+            Route::post('articles/{id}/unpublish', [Pharmacy\ArticleController::class, 'unpublish'])->whereNumber('id')->name('articles.unpublish');
+        });
+
+        Route::middleware('right:chat')->group(function () {
+            Route::get('conversations', [Pharmacy\ConversationController::class, 'index'])->name('conversations');
+            Route::get('conversations/{id}', [Pharmacy\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
+            Route::post('conversations/{id}/messages', [Pharmacy\ConversationController::class, 'send'])->whereNumber('id')->name('conversations.send');
+            Route::post('conversations/{id}/close', [Pharmacy\ConversationController::class, 'close'])->whereNumber('id')->name('conversations.close');
+            Route::post('conversations/{id}/reopen', [Pharmacy\ConversationController::class, 'reopen'])->whereNumber('id')->name('conversations.reopen');
+        });
+
         Route::middleware('right:box')->group(function () {
             Route::get('box', [Pharmacy\BoxController::class, 'show'])->name('box');
             Route::get('box/deposits', [Pharmacy\BoxController::class, 'deposits'])->name('box.deposits');
@@ -214,6 +251,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('boxes/{box:code}/photo', [Admin\BoxController::class, 'photo'])->name('boxes.photo');
             Route::post('boxes/{box:code}/collect', [Admin\BoxController::class, 'collect'])->name('boxes.collect');
         });
+
+        // Relecture des conseils
+        Route::get('articles', [Admin\ArticleController::class, 'index'])->middleware('admin:content')->name('articles');
+        Route::get('articles/{id}', [Admin\ArticleController::class, 'show'])->whereNumber('id')->middleware('admin:content')->name('articles.show');
+        Route::post('articles/{id}/decision', [Admin\ArticleController::class, 'decide'])->whereNumber('id')->middleware('admin:content,w')->name('articles.decide');
 
         // Tickets de support
         Route::middleware('admin:tickets')->group(function () {

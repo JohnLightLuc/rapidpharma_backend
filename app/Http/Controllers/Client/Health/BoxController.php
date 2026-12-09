@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Client\Health;
 
-use App\Exceptions\ApiException;
+use App\Http\Controllers\Concerns\ReadsPosition;
 use App\Http\Controllers\Controller;
 use App\Models\CollectionBox;
 use App\Services\BoxService;
@@ -12,23 +12,15 @@ use Illuminate\Http\Request;
 /** Dépôt des produits périmés ou bientôt périmés de la boîte à pharmacie. */
 class BoxController extends Controller
 {
+    use ReadsPosition;
+
     public function __construct(private BoxService $boxes) {}
 
     /** Près de la position envoyée, sinon de l'adresse par défaut. */
     public function nearest(Request $request): JsonResponse
     {
-        $outside = "La position doit se trouver en Côte d'Ivoire.";
-        $position = $request->validate([
-            'lat' => ['bail', 'nullable', 'required_with:lng', 'numeric', 'between:4,11'],
-            'lng' => ['bail', 'nullable', 'required_with:lat', 'numeric', 'between:-9,-2'],
-        ], ['lat.between' => $outside, 'lng.between' => $outside]);
-        $address = null;
-        if (! isset($position['lat'])) {
-            $address = $request->user()->addresses()->where('is_default', true)->whereNotNull('lat')->whereNotNull('lng')->first()
-                ?? throw new ApiException(422, 'position_missing', 'Ajoutez la position de votre domicile pour trouver la box la plus proche.');
-            $position = $address->only('lat', 'lng');
-        }
-        [$box, $km] = $this->boxes->nearest((float) $position['lat'], (float) $position['lng']);
+        [$lat, $lng, $address] = $this->position($request);
+        [$box, $km] = $this->boxes->nearest($lat, $lng);
 
         return response()->json(['data' => $this->summary($box) + ['distance_km' => round($km, 1), 'from' => $address?->only('type', 'label', 'line', 'commune')]]);
     }

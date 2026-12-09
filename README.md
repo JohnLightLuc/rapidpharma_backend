@@ -50,4 +50,5 @@ vendor/bin/pint
 - [API · Espace santé du patient](docs/api-sante.md)
 - [API · Box de collecte](docs/api-box.md)
 - [API · Support](docs/api-support.md)
+- [API · Conseils en ligne](docs/api-conseils.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

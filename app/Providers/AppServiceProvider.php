@@ -56,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
         // Ouverture de tickets de support.
         RateLimiter::for('tickets', fn (Request $request) => Limit::perDay(10)->by($request->user()->getMorphClass().':'.$request->user()->getKey()));
 
+        // Nouvelles discussions avec un pharmacien.
+        RateLimiter::for('conversations', fn (Request $request) => Limit::perDay(10)->by('client:'.$request->user()->getKey()));
+
         // Ajouts à la liste commune des organismes.
         RateLimiter::for('declare', fn (Request $request) => Limit::perDay(10)->by($request->user()->getMorphClass().':'.$request->user()->getKey()));
     }

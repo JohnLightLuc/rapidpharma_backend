@@ -14,7 +14,7 @@ class EnsureService
     public function handle(Request $request, Closure $next, string $service): Response
     {
         if (! Client::whereKey($request->user()->getKey())->withService($service)->exists()) {
-            throw new ApiException(403, 'subscription_required', "Ce service est inclus dans l'abonnement annuel.", ['service' => $service]);
+            throw new ApiException(403, 'subscription_required', $service === 'discussions' ? 'Ce service est réservé aux abonnés.' : "Ce service est inclus dans l'abonnement annuel.", ['service' => $service]);
         }
 
         return $next($request);

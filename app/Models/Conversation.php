@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Conversation extends Model
 {
@@ -41,6 +42,11 @@ class Conversation extends Model
     public function closer(): BelongsTo
     {
         return $this->belongsTo(PharmacyUser::class, 'closed_by')->withTrashed();
+    }
+
+    public function lastMessage(): HasOne
+    {
+        return $this->hasOne(ConversationMessage::class)->latestOfMany();
     }
 
     public function messages(): HasMany
