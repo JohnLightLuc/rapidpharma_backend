@@ -17,7 +17,7 @@ return [
 
     // Recherche : prix en FCFA, rayons en km, délai de réponse en minutes. Le back office peut les modifier (table settings).
     'search_price' => 100,
-    'search' => ['radius_default' => 3, 'radius_max' => 10, 'response_timeout' => 30, 'code_validity_hours' => 24],
+    'search' => ['radius_default' => 3, 'radius_max' => 10, 'response_timeout' => 30, 'code_validity_hours' => 24, 'unanswered_alert_after' => 5],
 
     // Réservation : frais fixe en FCFA, part de la pharmacie en %, délai de retrait en heures. Modifiable aussi dans settings.
     'reservation' => ['enabled' => true, 'fee' => 100, 'pharmacy_share' => 30, 'hold_hours' => 4],

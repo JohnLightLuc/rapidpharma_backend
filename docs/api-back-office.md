@@ -1,4 +1,4 @@
-# API · Back office : tableau de bord, pharmacies, gardes, patients et recherches
+# API · Back office : tableau de bord, pharmacies, gardes, patients, recherches, organismes et paramètres
 
 Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : `r` = lecture, `w` = modification.
 
@@ -7,7 +7,7 @@ Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : 
 `GET dashboard`
 
 - `figures` : recherches du jour, taux de réponse sur 7 jours (en %, `null` sans recherche), réservations du jour, pharmacies actives et patients (hors comptes supprimés).
-- `alerts` : `key`, `label`, `count`. Seules les alertes des modules du rôle sont données : dossiers à valider (`kyc`), tickets non assignés (`tickets`), box à vider (`boxes`), recherches sans réponse (`searches`), pharmacies actives restées 3 fois de suite sans répondre (`pharmas`).
+- `alerts` : `key`, `label`, `count`. Seules les alertes des modules du rôle sont données : dossiers à valider (`kyc`), tickets non assignés (`tickets`), box à vider (`boxes`), recherches sans réponse (`searches`), pharmacies actives restées sans répondre à plusieurs requêtes de suite, selon le paramètre `unanswered_alert_after` (`pharmas`).
 - `latest_searches` : les 8 dernières recherches, ou `null` sans le module `searches`.
 
 ## Pharmacies validées (module `pharmas`)
@@ -87,3 +87,40 @@ Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : 
 | Code | Erreur |
 |---|---|
 | 409 | `recredit_refused` : déjà recréditée, gratuite, en cours, ou une pharmacie a proposé des produits |
+
+## Organismes (module `orgs`)
+
+Référentiel commun des assurances, mutuelles, gestionnaires et bons. Un organisme ajouté par un patient ou une pharmacie est utilisable tout de suite, puis il est contrôlé ici.
+
+| Appel | Accès | Corps ou filtres |
+|---|---|---|
+| `GET organismes` | r | `q` (nom, sigle), `type`, `status` (`to_review`, `ok`, `off`, `merged`, `rejected`) |
+| `POST organismes` | w | `name`, `type`, `sigle` |
+| `PATCH organismes/{id}` | w | `name`, `sigle`, `type`, `status` (`ok` pour valider ou réactiver, `off` pour désactiver) |
+| `POST organismes/{id}/merge` | w | `target_id` : organisme validé à garder |
+| `POST organismes/{id}/reject` | w | |
+
+- `to_review` regroupe les organismes ajoutés par les patients et les pharmacies (`new`) et les doublons signalés (`dup`). `counts.to_review` donne leur nombre.
+- Chaque organisme indique qui l'a ajouté (`declared_by`) et combien de pharmacies et de patients l'ont choisi.
+- Le nom est toujours enregistré en majuscules. Deux organismes ne peuvent pas porter le même nom (409 `organisme_exists`).
+- **Fusion :** les pharmacies et les patients du doublon passent sur l'organisme gardé. Si quelqu'un saisit de nouveau le nom du doublon, il est mené à l'organisme gardé.
+- **Rejet**, réservé aux organismes à contrôler : l'organisme est retiré des pharmacies et des patients qui l'avaient choisi.
+- **Désactivation :** l'organisme n'est plus proposé dans les applications, mais les pharmacies et les patients le gardent. Il revient si on le réactive.
+- Un organisme fusionné ou rejeté ne se modifie plus (409 `organisme_closed`).
+
+## Paramètres de recherche (module `params`)
+
+| Appel | Accès | Corps |
+|---|---|---|
+| `GET params` | r | |
+| `PUT params` | w | Tous les champs ci-dessous |
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `radius_default` | Rayon proposé, de 0,5 à 20 km | 3 |
+| `radius_max` | Rayon maximal, au moins `radius_default`, jusqu'à 30 km | 10 |
+| `response_timeout` | Délai de réponse des pharmacies, de 5 à 240 min | 30 |
+| `code_validity_hours` | Validité d'un code de recherche, de 1 à 72 h | 24 |
+| `unanswered_alert_after` | Requêtes sans réponse de suite avant l'alerte du tableau de bord, de 1 à 50 | 5 |
+
+La réponse donne les valeurs en vigueur, les valeurs par défaut et la date de la dernière modification. Chaque modification est inscrite au journal d'audit avec les valeurs d'avant et d'après. Le prix d'une recherche se règle dans la tarification.

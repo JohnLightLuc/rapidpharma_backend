@@ -9,6 +9,7 @@ use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\Search;
 use App\Models\Ticket;
+use App\Support\SearchSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,7 @@ class DashboardController extends Controller
             ['key' => 'tickets', 'module' => 'tickets', 'label' => 'Tickets non assignés', 'count' => fn () => Ticket::whereNull('assigned_to')->whereNotIn('status', ['solved', 'closed'])->count()],
             ['key' => 'boxes', 'module' => 'boxes', 'label' => 'Box à vider', 'count' => fn () => CollectionBox::where('status', 'active')->get()->filter->needsEmptying()->count()],
             ['key' => 'searches', 'module' => 'searches', 'label' => 'Recherches sans réponse', 'count' => fn () => Search::where('status', 'no_answer')->count()],
-            ['key' => 'pharmacies', 'module' => 'pharmas', 'label' => 'Pharmacies sans réponse répétées', 'count' => fn () => Pharmacy::where('status', 'active')->where('unanswered_streak', '>=', 3)->count()],
+            ['key' => 'pharmacies', 'module' => 'pharmas', 'label' => 'Pharmacies sans réponse répétées', 'count' => fn () => Pharmacy::where('status', 'active')->where('unanswered_streak', '>=', SearchSettings::get('unanswered_alert_after'))->count()],
         ];
 
         return response()->json(['data' => [

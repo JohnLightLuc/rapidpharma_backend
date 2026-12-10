@@ -280,6 +280,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
         Route::post('searches/{search:ref}/recredit', [Admin\SearchController::class, 'recredit'])->middleware('admin:searches,w')->name('searches.recredit');
 
+        // Organismes : assurances, mutuelles, bons
+        Route::get('organismes', [Admin\OrganismeController::class, 'index'])->middleware('admin:orgs')->name('organismes');
+        Route::middleware('admin:orgs,w')->group(function () {
+            Route::post('organismes', [Admin\OrganismeController::class, 'store'])->name('organismes.store');
+            Route::patch('organismes/{organisme}', [Admin\OrganismeController::class, 'update'])->name('organismes.update');
+            Route::post('organismes/{organisme}/merge', [Admin\OrganismeController::class, 'merge'])->name('organismes.merge');
+            Route::post('organismes/{organisme}/reject', [Admin\OrganismeController::class, 'reject'])->name('organismes.reject');
+        });
+
+        // Paramètres de recherche
+        Route::get('params', [Admin\ParamsController::class, 'show'])->middleware('admin:params')->name('params');
+        Route::put('params', [Admin\ParamsController::class, 'update'])->middleware('admin:params,w')->name('params.update');
+
         // Box de collecte
         Route::middleware('admin:boxes')->group(function () {
             Route::get('boxes', [Admin\BoxController::class, 'index'])->name('boxes');
