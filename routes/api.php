@@ -164,6 +164,9 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
             Route::delete('profile/organismes/{organisme}', [Pharmacy\ProfileController::class, 'removeOrganisme'])->whereNumber('organisme')->name('profile.organismes.remove');
         });
 
+        Route::get('dashboard', [Pharmacy\ActivityController::class, 'dashboard'])->middleware('right:home')->name('dashboard');
+        Route::get('activity', [Pharmacy\ActivityController::class, 'show'])->middleware('right:activity')->name('activity');
+
         Route::middleware('right:codes')->group(function () {
             Route::get('codes', [Pharmacy\CodeController::class, 'index'])->name('codes');
             Route::post('codes', [Pharmacy\CodeController::class, 'store'])->name('codes.store');
