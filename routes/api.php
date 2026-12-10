@@ -245,6 +245,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('applications/{pharmacy:code}/decision', [Admin\ApplicationController::class, 'decide'])->name('applications.decide');
         });
 
+        Route::get('dashboard', Admin\DashboardController::class)->middleware('admin:dash')->name('dashboard');
+
+        // Pharmacies validées
+        Route::middleware('admin:pharmas')->group(function () {
+            Route::get('pharmacies', [Admin\PharmacyController::class, 'index'])->name('pharmacies');
+            Route::get('pharmacies/{pharmacy:code}', [Admin\PharmacyController::class, 'show'])->name('pharmacies.show');
+            Route::get('pharmacies/{pharmacy:code}/activity', [Admin\PharmacyController::class, 'activity'])->name('pharmacies.activity');
+        });
+        Route::post('pharmacies/{pharmacy:code}/status', [Admin\PharmacyController::class, 'status'])->middleware('admin:pharmas,w')->name('pharmacies.status');
+
+        // Planning des gardes, par mois AAAA-MM
+        Route::get('garde/{month}', [Admin\GardeController::class, 'show'])->where('month', '20[0-9]{2}-(0[1-9]|1[0-2])')->middleware('admin:garde')->name('garde.show');
+        Route::middleware('admin:garde,w')->group(function () {
+            Route::put('garde/{month}', [Admin\GardeController::class, 'save'])->where('month', '20[0-9]{2}-(0[1-9]|1[0-2])')->name('garde.save');
+            Route::post('garde/{month}/publish', [Admin\GardeController::class, 'publish'])->where('month', '20[0-9]{2}-(0[1-9]|1[0-2])')->name('garde.publish');
+        });
+
         // Box de collecte
         Route::middleware('admin:boxes')->group(function () {
             Route::get('boxes', [Admin\BoxController::class, 'index'])->name('boxes');

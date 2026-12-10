@@ -54,3 +54,4 @@ vendor/bin/pint
 - [API · Support](docs/api-support.md)
 - [API · Conseils en ligne](docs/api-conseils.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)
+- [API · Tableau de bord, pharmacies et gardes du back office](docs/api-back-office.md)
