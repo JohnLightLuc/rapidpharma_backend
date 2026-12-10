@@ -117,21 +117,8 @@ class TicketService
         $this->searches->close($search);
 
         $this->change($ticket, function (Ticket $ticket) use ($search, $by) {
-            $this->searches->lock($search);
-            $refusal = match (true) {
-                $search->status === 'recredited' => 'Cette recherche a déjà été recréditée.',
-                $search->cost === 0 => "Cette recherche n'a rien coûté au patient.",
-                ! $search->ended_at => 'Cette recherche est encore en cours.',
-                $search->status !== 'answered' || $search->responses()->where('kind', '!=', 'none')->exists() => 'Une pharmacie a proposé des produits, ou le patient a arrêté la recherche : recrédit impossible.',
-                default => null,
-            };
-            if ($refusal) {
-                throw new ApiException(409, 'recredit_refused', $refusal, ['search_status' => $search->status]);
-            }
-            $this->wallet->credit($search->client, $search->cost, 'recredit', $search->ref, $by);
-            $search->update(['status' => 'recredited']);
+            $this->searches->recreditByAdmin($search, $by, ['ticket' => $ticket->ref]);
             $this->event($ticket, $by, "{$search->cost} F recrédités sur le porte-monnaie");
-            $by->audit('Recrédit recherche', $search->ref, ['amount' => $search->cost, 'ticket' => $ticket->ref]);
             $this->inform($ticket, 'ticket.recredit', 'Recherche recréditée', "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie.");
         });
     }

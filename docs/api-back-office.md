@@ -1,4 +1,4 @@
-# API · Tableau de bord, pharmacies et gardes du back office
+# API · Back office : tableau de bord, pharmacies, gardes, patients et recherches
 
 Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : `r` = lecture, `w` = modification.
 
@@ -55,3 +55,35 @@ Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : 
 | 422 | `planning_empty` : aucune pharmacie de garde à publier |
 | 409 | `week_started` : la semaine a commencé (`week`) |
 | 409 | `already_published` |
+
+## Patients (module `clients`)
+
+| Appel | Accès | Corps ou filtres |
+|---|---|---|
+| `GET clients` | r | `q` (identifiant, téléphone, nom, prénoms, e-mail), `status` (`active`, `suspended`, `deleted`), `page` |
+| `GET clients/{id}` | r | `id` : identifiant patient, `RP-48213` |
+| `GET clients/{id}/transactions` | r | `page` |
+| `POST clients/{id}/status` | w | `status` : `active` ou `suspended` ; `reason`, obligatoire pour suspendre |
+| `POST clients/{id}/credit` | w | `amount` (100 à 10 000 F), `reason` |
+
+- La liste est paginée par 25, les comptes les plus récents d'abord. Dans le téléphone et l'identifiant, les espaces de la recherche sont ignorés.
+- Un compte supprimé par le patient apparaît « Compte supprimé », avec le statut `deleted` et sans téléphone. Il ne peut être ni suspendu ni crédité (409 `account_deleted`).
+- La fiche donne le profil, les assurances, l'abonnement en cours, les 15 derniers mouvements du porte-monnaie, les 10 dernières recherches et les 5 derniers tickets. Les données de santé n'y figurent pas.
+- Une suspension ferme toutes les connexions du patient. Il ne peut plus se reconnecter tant que son compte n'est pas réactivé.
+- Le crédit est un geste commercial. Le motif apparaît dans l'historique avec le nom de l'administrateur, et le patient est notifié. Pour une recherche, utiliser le recrédit de la recherche.
+
+## Recherches (module `searches`)
+
+| Appel | Accès | Corps ou filtres |
+|---|---|---|
+| `GET searches` | r | `q` (référence, identifiant ou téléphone du patient), `status`, `pharmacy` (code d'une pharmacie sollicitée), `from`, `to` (`AAAA-MM-JJ`), `page` |
+| `GET searches/{ref}` | r | |
+| `POST searches/{ref}/recredit` | w | |
+
+- La liste est paginée par 30, les plus récentes d'abord. Elle donne le nombre de pharmacies sollicitées et de réponses.
+- La fiche donne les produits demandés, l'assurance ou le bon, chaque pharmacie sollicitée avec sa distance, son état et sa réponse, et les mises de côté. L'ordonnance et la photo du bon ne sont pas montrées : `has_media` indique seulement leur présence.
+- `can_recredit` indique si le recrédit est possible : recherche payée et terminée dont toutes les réponses sont négatives. Sans aucune réponse, le recrédit est déjà automatique. Le même contrôle s'applique au recrédit depuis un ticket.
+
+| Code | Erreur |
+|---|---|
+| 409 | `recredit_refused` : déjà recréditée, gratuite, en cours, ou une pharmacie a proposé des produits |

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\Admin;
 use App\Models\Client;
 use App\Models\Organisme;
 use App\Models\Pharmacy;
@@ -187,6 +188,29 @@ class SearchService
             ->get(['id', 'lat', 'lng'])
             ->mapWithKeys(fn (Pharmacy $pharmacy) => [$pharmacy->id => Geo::distance($lat, $lng, (float) $pharmacy->lat, (float) $pharmacy->lng)])
             ->filter(fn (float $km) => $km <= $radius);
+    }
+
+    /**
+     * Recrédit décidé par le support : recherche payée et terminée dont toutes les réponses sont négatives.
+     * Sans aucune réponse, il est déjà automatique : appeler close() avant, hors transaction, pour qu'il reste acquis.
+     * À appeler dans une transaction.
+     */
+    public function recreditByAdmin(Search $search, Admin $by, array $meta = []): void
+    {
+        $this->lock($search);
+        $refusal = match (true) {
+            $search->status === 'recredited' => 'Cette recherche a déjà été recréditée.',
+            $search->cost === 0 => "Cette recherche n'a rien coûté au patient.",
+            ! $search->ended_at => 'Cette recherche est encore en cours.',
+            $search->status !== 'answered' || $search->responses()->where('kind', '!=', 'none')->exists() => 'Une pharmacie a proposé des produits, ou le patient a arrêté la recherche : recrédit impossible.',
+            default => null,
+        };
+        if ($refusal) {
+            throw new ApiException(409, 'recredit_refused', $refusal, ['search_status' => $search->status]);
+        }
+        $this->wallet->credit($search->client, $search->cost, 'recredit', $search->ref, $by);
+        $search->update(['status' => 'recredited']);
+        $by->audit('Recrédit recherche', $search->ref, ['amount' => $search->cost] + $meta);
     }
 
     /** Relit la recherche en la verrouillant (une pharmacie a pu répondre entre-temps). À réserver à une transaction. */

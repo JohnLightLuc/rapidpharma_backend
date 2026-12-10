@@ -262,6 +262,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('garde/{month}/publish', [Admin\GardeController::class, 'publish'])->where('month', '20[0-9]{2}-(0[1-9]|1[0-2])')->name('garde.publish');
         });
 
+        // Patients
+        Route::middleware('admin:clients')->group(function () {
+            Route::get('clients', [Admin\ClientController::class, 'index'])->name('clients');
+            Route::get('clients/{client:public_id}', [Admin\ClientController::class, 'show'])->name('clients.show');
+            Route::get('clients/{client:public_id}/transactions', [Admin\ClientController::class, 'transactions'])->name('clients.transactions');
+        });
+        Route::middleware('admin:clients,w')->group(function () {
+            Route::post('clients/{client:public_id}/status', [Admin\ClientController::class, 'status'])->name('clients.status');
+            Route::post('clients/{client:public_id}/credit', [Admin\ClientController::class, 'credit'])->name('clients.credit');
+        });
+
+        // Recherches
+        Route::middleware('admin:searches')->group(function () {
+            Route::get('searches', [Admin\SearchController::class, 'index'])->name('searches');
+            Route::get('searches/{search:ref}', [Admin\SearchController::class, 'show'])->name('searches.show');
+        });
+        Route::post('searches/{search:ref}/recredit', [Admin\SearchController::class, 'recredit'])->middleware('admin:searches,w')->name('searches.recredit');
+
         // Box de collecte
         Route::middleware('admin:boxes')->group(function () {
             Route::get('boxes', [Admin\BoxController::class, 'index'])->name('boxes');

@@ -28,4 +28,10 @@ class WalletTransaction extends Model
     {
         return $this->belongsTo(Client::class);
     }
+
+    /** Administrateur à l'origine d'un mouvement manuel. */
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class);
+    }
 }
