@@ -1,0 +1,7 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/client/health/cabinet/{{cabinet_id}}/photo'
+order: 23000
+headers:
+  - key: Accept
+    value: application/json

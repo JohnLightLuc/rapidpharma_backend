@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Remplace le brouillon. Pour la relecture : image de couverture, thème et texte de 20 caractères au moins.
+method: PUT
+url: '{{base_url}}/pharmacy/articles/{{article_id}}'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "conseil",
+      "title": "Bien conserver ses médicaments",
+      "theme": "Prévention",
+      "body": "Gardez vos médicaments à l'abri de la chaleur, de la lumière et de l'humidité."
+    }

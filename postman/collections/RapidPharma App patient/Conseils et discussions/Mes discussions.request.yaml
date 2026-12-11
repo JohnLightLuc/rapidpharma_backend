@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/conversations'
+order: 9000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.id != null && !pm.collectionVariables.get('conversation_id')) pm.collectionVariables.set('conversation_id', x.id);

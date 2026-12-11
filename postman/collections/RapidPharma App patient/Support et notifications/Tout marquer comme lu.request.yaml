@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  Envoyer { "id": … } pour une seule notification.
+method: POST
+url: '{{base_url}}/client/notifications/read'
+order: 6000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {}

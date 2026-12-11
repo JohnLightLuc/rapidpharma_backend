@@ -1,0 +1,17 @@
+$kind: http-request
+method: PATCH
+url: '{{base_url}}/client/me'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "notify_searches": true,
+      "notify_health": true,
+      "notify_subscription": false
+    }

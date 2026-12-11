@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Patient connu : enregistre client_token. Nouveau numéro : enregistre signup_token pour « Créer le compte ».
+method: POST
+url: '{{base_url}}/client/auth/verify'
+order: 2000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{client_phone}}",
+      "code": "123456",
+      "device_name": "Postman"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.token) pm.collectionVariables.set('client_token', d.token);
+      if (d.signup_token) pm.collectionVariables.set('signup_token', d.signup_token);

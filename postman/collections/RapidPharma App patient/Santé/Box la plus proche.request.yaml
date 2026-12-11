@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/health/boxes/nearest?lat=5.3964&lng=-3.9892'
+order: 25000
+queryParams:
+  - key: 'lat'
+    value: '5.3964'
+  - key: 'lng'
+    value: '-3.9892'
+headers:
+  - key: Accept
+    value: application/json

@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Rappels, rendez-vous et boîte à pharmacie : abonnement annuel. Doc : docs/api-sante.md et docs/api-box.md
+order: 7000

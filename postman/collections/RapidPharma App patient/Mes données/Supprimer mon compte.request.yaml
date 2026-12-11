@@ -1,0 +1,9 @@
+$kind: http-request
+description: |-
+  Irréversible. 409 si une recherche ou une réservation est en cours.
+method: DELETE
+url: '{{base_url}}/client/me'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json

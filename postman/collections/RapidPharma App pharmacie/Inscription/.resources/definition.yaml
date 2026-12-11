@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Dossier d'inscription de la pharmacie. Doc : docs/api-inscription-pharmacie.md
+order: 2000

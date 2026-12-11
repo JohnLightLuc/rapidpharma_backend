@@ -1,0 +1,27 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/health/cabinet'
+order: 19000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Doliprane",
+      "form": "Comprimé",
+      "quantity": 8,
+      "dosage": "1000",
+      "dosage_unit": "mg",
+      "expires_on": "2027-06",
+      "alert_days": 30
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('cabinet_id', d.id);

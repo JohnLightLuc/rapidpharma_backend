@@ -1,0 +1,15 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/me/organismes'
+order: 8000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Mutuelle des enseignants"
+    }

@@ -1,0 +1,22 @@
+$kind: http-request
+description: |-
+  Adresse complète : un champ absent est effacé.
+method: PUT
+url: '{{base_url}}/client/me/addresses/{{address_id}}'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "autre",
+      "label": "Chez maman",
+      "line": "Rue des Jardins, villa 12",
+      "commune": "Cocody",
+      "lat": 5.3964,
+      "lng": -3.9892
+    }

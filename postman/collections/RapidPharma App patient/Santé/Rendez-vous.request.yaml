@@ -1,0 +1,18 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/health/appointments?tab=upcoming'
+order: 11000
+queryParams:
+  - key: 'tab'
+    value: 'upcoming'
+    description: 'upcoming, past, cancelled'
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.id != null && !pm.collectionVariables.get('appointment_id')) pm.collectionVariables.set('appointment_id', x.id);

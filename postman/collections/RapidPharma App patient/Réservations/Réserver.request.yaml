@@ -1,0 +1,22 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/searches/{{search_ref}}/reservations'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "response_id": "{{response_id}}",
+      "method": "wallet"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('reservation_id', d.id);

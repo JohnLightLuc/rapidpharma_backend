@@ -1,0 +1,28 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/pharmacies?lat=5.3964&lng=-3.9892&radius_km=5&q=&garde=0&page=1'
+order: 6000
+queryParams:
+  - key: 'lat'
+    value: '5.3964'
+  - key: 'lng'
+    value: '-3.9892'
+  - key: 'radius_km'
+    value: '5'
+  - key: 'q'
+    value: ''
+  - key: 'garde'
+    value: '0'
+    description: '1 = de garde maintenant'
+  - key: 'page'
+    value: '1'
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.code != null && !pm.collectionVariables.get('pharmacy_code')) pm.collectionVariables.set('pharmacy_code', x.code);

@@ -1,0 +1,7 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/reservations/{{reservation_id}}/confirm'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json

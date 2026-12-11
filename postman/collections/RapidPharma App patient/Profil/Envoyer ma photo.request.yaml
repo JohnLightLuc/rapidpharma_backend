@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/me/avatar'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'avatar'
+      type: file
+      src: ''
+      description: 'JPG, PNG ou WebP, 5 Mo au plus'

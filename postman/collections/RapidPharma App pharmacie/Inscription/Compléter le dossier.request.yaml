@@ -1,0 +1,16 @@
+$kind: http-request
+description: |-
+  Titulaire seulement, quand status vaut more. N'envoyer que ce qui change.
+method: POST
+url: '{{base_url}}/pharmacy/application'
+order: 6000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'carte_ordre'
+      type: file
+      src: ''
+      description: 'Pièce refusée à remplacer'

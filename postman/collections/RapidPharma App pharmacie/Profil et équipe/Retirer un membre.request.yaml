@@ -1,0 +1,7 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/pharmacy/team/{{member_id}}'
+order: 11000
+headers:
+  - key: Accept
+    value: application/json

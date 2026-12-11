@@ -1,0 +1,19 @@
+$kind: http-request
+method: PATCH
+url: '{{base_url}}/pharmacy/team/{{member_id}}'
+order: 10000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "rights": [
+        "reply",
+        "codes"
+      ],
+      "active": true
+    }

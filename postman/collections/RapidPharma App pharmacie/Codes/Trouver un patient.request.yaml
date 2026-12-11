@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  Téléphone ou identifiant RP-48213.
+method: POST
+url: '{{base_url}}/pharmacy/codes/lookup'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "client": "{{client_phone}}"
+    }

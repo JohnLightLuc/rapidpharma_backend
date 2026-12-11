@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Même compte pour l'app et le web. Pharmacie de démonstration (db:seed) : titulaire 0758171619, assistant 0544120987.
+  Doc : docs/api-connexion-pharmacie.md
+order: 1000

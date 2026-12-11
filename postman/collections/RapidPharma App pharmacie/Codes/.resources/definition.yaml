@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Remise d'un code de recherche au patient. Doc : docs/api-codes-recherches.md
+order: 4000

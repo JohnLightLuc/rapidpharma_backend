@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Articles publiés par la pharmacie. Doc : docs/api-conseils.md
+order: 7000

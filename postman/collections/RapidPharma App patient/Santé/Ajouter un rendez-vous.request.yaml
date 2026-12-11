@@ -1,0 +1,26 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/health/appointments'
+order: 12000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "consultation",
+      "reason": "Contrôle tension",
+      "scheduled_at": "2026-12-20T09:30:00+00:00",
+      "facility": "CHU de Cocody",
+      "doctor": "Dr Koné",
+      "remind_before": "1d"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('appointment_id', d.id);

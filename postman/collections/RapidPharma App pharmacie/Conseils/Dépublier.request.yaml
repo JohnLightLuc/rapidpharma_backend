@@ -1,0 +1,7 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/articles/{{article_id}}/unpublish'
+order: 7000
+headers:
+  - key: Accept
+    value: application/json

@@ -1,0 +1,18 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/searches?tab=waiting'
+order: 5000
+queryParams:
+  - key: 'tab'
+    value: 'waiting'
+    description: 'waiting, answered, ended'
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.ref != null && !pm.collectionVariables.get('search_ref')) pm.collectionVariables.set('search_ref', x.ref);

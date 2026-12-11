@@ -1,0 +1,13 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/articles/{{article_id}}/cover'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'photo'
+      type: file
+      src: ''

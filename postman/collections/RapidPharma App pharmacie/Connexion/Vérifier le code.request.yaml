@@ -1,0 +1,26 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/auth/verify'
+order: 2000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{pharmacy_phone}}",
+      "code": "123456",
+      "device": "mobile"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.token) pm.collectionVariables.set('pharmacy_token', d.token);
+      if (d.signup_token) pm.collectionVariables.set('signup_token', d.signup_token);

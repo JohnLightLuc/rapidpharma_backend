@@ -1,0 +1,17 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/client/health/appointments/{{appointment_id}}'
+order: 14000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "consultation",
+      "reason": "Contrôle tension",
+      "scheduled_at": "2026-12-21T09:30:00+00:00"
+    }

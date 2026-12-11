@@ -1,0 +1,27 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/client/health/medications/{{medication_id}}'
+order: 6000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Amoxicilline",
+      "form": "Gélule",
+      "dose": 1,
+      "frequency": "weekdays",
+      "weekdays": [
+        1,
+        3,
+        5
+      ],
+      "times": [
+        "08:00"
+      ],
+      "starts_on": "2026-12-10"
+    }

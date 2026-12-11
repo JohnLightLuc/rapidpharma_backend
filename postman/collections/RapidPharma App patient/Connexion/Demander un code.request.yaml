@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/auth/code'
+order: 1000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{client_phone}}"
+    }

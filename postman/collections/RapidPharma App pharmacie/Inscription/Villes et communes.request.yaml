@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/signup/options'
+order: 1000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json

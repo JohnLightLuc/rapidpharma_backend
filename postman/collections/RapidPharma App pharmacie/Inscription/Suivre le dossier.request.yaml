@@ -1,0 +1,7 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/application'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json

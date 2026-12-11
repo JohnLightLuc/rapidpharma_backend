@@ -1,0 +1,7 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/pharmacy/profile/organismes/{{organisme_id}}'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json

@@ -1,0 +1,7 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/client/articles/{{article_id}}/like'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json

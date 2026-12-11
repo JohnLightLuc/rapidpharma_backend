@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Renvoie toute la liste des adresses.
+method: POST
+url: '{{base_url}}/client/me/addresses'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "domicile",
+      "line": "Rue des Jardins, villa 12",
+      "commune": "Cocody",
+      "info": "Portail bleu",
+      "lat": 5.3964,
+      "lng": -3.9892,
+      "is_default": true
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || [];
+      const ids = d.map(a => a.id);
+      if (ids.length) pm.collectionVariables.set('address_id', Math.max(...ids));

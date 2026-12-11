@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Révoque le jeton de cet appareil : à lancer en dernier.
+order: 12000

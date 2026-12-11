@@ -1,0 +1,10 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/health/intakes?date=2026-12-10'
+order: 2000
+queryParams:
+  - key: 'date'
+    value: '2026-12-10'
+headers:
+  - key: Accept
+    value: application/json

@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Connexion par code SMS. En local, le code est écrit dans storage/logs/laravel.log.
+  Doc : docs/api-connexion-patient.md
+order: 1000

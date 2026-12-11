@@ -1,0 +1,11 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/codes?state=unused'
+order: 1000
+queryParams:
+  - key: 'state'
+    value: 'unused'
+    description: 'unused, searching, used, expired'
+headers:
+  - key: Accept
+    value: application/json

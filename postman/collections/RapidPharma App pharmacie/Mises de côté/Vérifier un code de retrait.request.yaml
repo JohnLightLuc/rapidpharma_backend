@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  Code saisi ou contenu du QR code.
+method: POST
+url: '{{base_url}}/pharmacy/reservations/lookup'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "{{pickup_code}}"
+    }

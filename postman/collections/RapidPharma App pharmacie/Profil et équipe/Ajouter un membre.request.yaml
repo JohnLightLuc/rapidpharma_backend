@@ -1,0 +1,27 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/team'
+order: 9000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Koffi Yao",
+      "phone": "0544120900",
+      "rights": [
+        "reply",
+        "codes",
+        "retrait"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('member_id', d.id);

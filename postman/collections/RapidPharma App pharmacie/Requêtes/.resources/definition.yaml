@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Recherches reçues des patients. Doc : docs/api-codes-recherches.md
+order: 5000

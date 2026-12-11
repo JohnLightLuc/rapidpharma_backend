@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  À rappeler toutes les 5 à 10 secondes pendant l'attente. Enregistre la première réponse dans response_id.
+method: GET
+url: '{{base_url}}/client/searches/{{search_ref}}'
+order: 6000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const r = (pm.response.json().data || {}).responses || [];
+      if (r.length) pm.collectionVariables.set('response_id', r[0].id);

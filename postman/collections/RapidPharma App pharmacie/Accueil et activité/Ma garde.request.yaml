@@ -1,0 +1,10 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/garde?month=2026-12'
+order: 4000
+queryParams:
+  - key: 'month'
+    value: '2026-12'
+headers:
+  - key: Accept
+    value: application/json

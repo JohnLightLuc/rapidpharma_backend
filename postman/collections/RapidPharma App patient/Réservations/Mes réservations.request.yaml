@@ -1,0 +1,18 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/reservations?tab=active'
+order: 3000
+queryParams:
+  - key: 'tab'
+    value: 'active'
+    description: 'active, picked'
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.id != null && !pm.collectionVariables.get('reservation_id')) pm.collectionVariables.set('reservation_id', x.id);

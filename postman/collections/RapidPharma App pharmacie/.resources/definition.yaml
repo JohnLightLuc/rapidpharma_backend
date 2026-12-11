@@ -1,0 +1,43 @@
+$kind: collection
+name: 'RapidPharma · App pharmacie'
+description: |-
+  API RapidPharma v1. Choisir l'environnement « RapidPharma local ».
+  1. « Connexion > Demander un code » puis « Vérifier le code » : le jeton est enregistré tout seul.
+  2. Les identifiants créés (recherche, réservation…) sont enregistrés dans les variables de la collection.
+  Erreurs : lire le champ error, message est affichable tel quel. Détails dans docs/ du dépôt rapidpharma_backend.
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{pharmacy_token}}'
+variables:
+  - key: pharmacy_token
+    value: ''
+    description: 'Rempli automatiquement par « Vérifier le code »'
+  - key: signup_token
+    value: ''
+    description: 'Rempli par « Vérifier le code du titulaire »'
+  - key: dispatch_id
+    value: ''
+    description: 'id d''une requête'
+  - key: reservation_id
+    value: ''
+    description: ''
+  - key: pickup_code
+    value: ''
+    description: 'Code de retrait du patient'
+  - key: article_id
+    value: ''
+    description: ''
+  - key: conversation_id
+    value: ''
+    description: ''
+  - key: organisme_id
+    value: ''
+    description: ''
+  - key: member_id
+    value: ''
+    description: ''
+  - key: ticket_ref
+    value: ''
+    description: ''

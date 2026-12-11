@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/tickets'
+order: 1000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data;
+      const x = Array.isArray(d) ? d[0] : d;
+      if (x && x.ref != null && !pm.collectionVariables.get('ticket_ref')) pm.collectionVariables.set('ticket_ref', x.ref);

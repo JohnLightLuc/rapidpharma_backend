@@ -1,0 +1,13 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/me/data/exports'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('export_id', d.id);

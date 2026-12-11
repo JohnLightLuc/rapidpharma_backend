@@ -1,0 +1,13 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/health/cabinet/{{cabinet_id}}/photo'
+order: 22000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'photo'
+      type: file
+      src: ''

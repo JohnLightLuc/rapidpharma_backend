@@ -1,0 +1,9 @@
+$kind: http-request
+description: |-
+  Archive ZIP. 409 export_not_ready tant qu'elle se prépare.
+method: GET
+url: '{{base_url}}/client/me/data/exports/{{export_id}}'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json

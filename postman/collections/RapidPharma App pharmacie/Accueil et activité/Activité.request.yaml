@@ -1,0 +1,11 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/pharmacy/activity?period=week'
+order: 2000
+queryParams:
+  - key: 'period'
+    value: 'week'
+    description: 'day, week, month'
+headers:
+  - key: Accept
+    value: application/json

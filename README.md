@@ -54,4 +54,5 @@ vendor/bin/pint
 - [API · Support](docs/api-support.md)
 - [API · Conseils en ligne](docs/api-conseils.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)
-- [API · Back office : tableau de bord, pharmacies, gardes, patients, recherches, organismes et paramètres](docs/api-back-office.md)
+- [API · Back office : tableau de bord, pharmacies, gardes, patients, recherches, organismes, paramètres et finances](docs/api-back-office.md)
+- [Collections Postman des apps patient et pharmacie](postman/README.md)

@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Questions des patients abonnés. Doc : docs/api-conseils.md
+order: 8000

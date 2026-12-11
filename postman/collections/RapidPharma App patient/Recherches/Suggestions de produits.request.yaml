@@ -1,0 +1,10 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/products?q=amox'
+order: 2000
+queryParams:
+  - key: 'q'
+    value: 'amox'
+headers:
+  - key: Accept
+    value: application/json

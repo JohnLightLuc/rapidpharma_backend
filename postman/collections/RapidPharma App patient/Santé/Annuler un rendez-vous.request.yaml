@@ -1,0 +1,7 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/health/appointments/{{appointment_id}}/cancel'
+order: 15000
+headers:
+  - key: Accept
+    value: application/json

@@ -1,0 +1,35 @@
+$kind: http-request
+description: |-
+  Valeurs de form et dosage_unit : voir « Listes (natures, unités) ».
+method: POST
+url: '{{base_url}}/client/health/medications'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Amoxicilline",
+      "form": "Gélule",
+      "dose": 1,
+      "dosage": "500",
+      "dosage_unit": "mg",
+      "frequency": "daily",
+      "times": [
+        "08:00",
+        "20:00"
+      ],
+      "stock": 20,
+      "starts_on": "2026-12-10",
+      "ends_on": "2026-12-17"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('medication_id', d.id);

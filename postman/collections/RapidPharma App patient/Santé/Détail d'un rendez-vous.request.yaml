@@ -1,0 +1,7 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/client/health/appointments/{{appointment_id}}'
+order: 13000
+headers:
+  - key: Accept
+    value: application/json

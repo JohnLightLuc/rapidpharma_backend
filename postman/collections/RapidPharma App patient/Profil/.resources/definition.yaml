@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Compte, photo, assurances. Doc : docs/api-profil-patient.md
+order: 2000

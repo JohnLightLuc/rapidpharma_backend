@@ -1,0 +1,45 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/searches'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'code'
+      type: text
+      value: '{{search_code}}'
+    - key: 'lat'
+      type: text
+      value: '5.3964'
+    - key: 'lng'
+      type: text
+      value: '-3.9892'
+    - key: 'mode'
+      type: text
+      value: 'ordonnance'
+    - key: 'photo'
+      type: file
+      src: ''
+      description: 'JPG, PNG ou WebP, 5 Mo au plus'
+    - key: 'zone_label'
+      type: text
+      value: 'Domicile · Cocody'
+    - key: 'radius_km'
+      type: text
+      value: '3'
+    - key: 'coverage'
+      type: text
+      value: 'assurance'
+      description: 'assurance ou bon, facultatif'
+    - key: 'organisme_id'
+      type: text
+      value: '1'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.ref) pm.collectionVariables.set('search_ref', d.ref);

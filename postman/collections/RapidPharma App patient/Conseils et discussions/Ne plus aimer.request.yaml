@@ -1,0 +1,7 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/client/articles/{{article_id}}/like'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json

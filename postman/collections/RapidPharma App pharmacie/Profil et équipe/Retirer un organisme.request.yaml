@@ -1,0 +1,7 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/pharmacy/profile/organismes/{{organisme_id}}'
+order: 5000
+headers:
+  - key: Accept
+    value: application/json

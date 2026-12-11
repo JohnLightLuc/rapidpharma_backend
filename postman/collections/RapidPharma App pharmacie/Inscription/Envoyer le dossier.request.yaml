@@ -1,0 +1,76 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/signup'
+order: 4000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'signup_token'
+      type: text
+      value: '{{signup_token}}'
+    - key: 'name'
+      type: text
+      value: 'Pharmacie des Jardins'
+    - key: 'agrement'
+      type: text
+      value: 'AGR-2026-0412'
+    - key: 'email'
+      type: text
+      value: 'contact@pharmacie-jardins.ci'
+    - key: 'ville'
+      type: text
+      value: 'Abidjan'
+    - key: 'commune'
+      type: text
+      value: 'Cocody'
+    - key: 'quartier'
+      type: text
+      value: 'Riviera 2'
+    - key: 'address'
+      type: text
+      value: 'Carrefour Riviera 2, face à la station'
+    - key: 'phone'
+      type: text
+      value: '2722470000'
+    - key: 'lat'
+      type: text
+      value: '5.3964'
+    - key: 'lng'
+      type: text
+      value: '-3.9892'
+    - key: 'titulaire'
+      type: text
+      value: 'Dr Awa Traoré'
+    - key: 'titulaire_ordre'
+      type: text
+      value: 'ONPCI-1234'
+    - key: 'autorisation'
+      type: file
+      src: ''
+      description: 'PDF, JPG ou PNG, 5 Mo au plus'
+    - key: 'carte_ordre'
+      type: file
+      src: ''
+      description: 'PDF, JPG ou PNG, 5 Mo au plus'
+    - key: 'facade'
+      type: file
+      src: ''
+      description: 'JPG ou PNG, 5 Mo au plus'
+    - key: 'terms'
+      type: text
+      value: '1'
+    - key: 'device'
+      type: text
+      value: 'mobile'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.token) pm.collectionVariables.set('pharmacy_token', d.token);
+      if (d.signup_token) pm.collectionVariables.set('signup_token', d.signup_token);

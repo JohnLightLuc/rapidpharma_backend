@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Valeurs de topic : voir « Thèmes et motifs ». Sans lat et lng, l'adresse par défaut est utilisée. 10 par jour.
+method: POST
+url: '{{base_url}}/client/conversations'
+order: 10000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "topic": "Prise d'un médicament",
+      "body": "Puis-je prendre ce sirop avec du paracétamol ?",
+      "product": "Toplexil",
+      "lat": 5.3964,
+      "lng": -3.9892
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('conversation_id', d.id);

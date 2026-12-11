@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/articles/{{article_id}}'
+order: 8000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json

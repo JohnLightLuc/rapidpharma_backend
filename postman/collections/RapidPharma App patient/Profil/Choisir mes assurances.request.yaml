@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Liste complète des id choisis, [] pour tout retirer.
+method: PUT
+url: '{{base_url}}/client/me/organismes'
+order: 7000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "organismes": [
+        1,
+        3
+      ]
+    }

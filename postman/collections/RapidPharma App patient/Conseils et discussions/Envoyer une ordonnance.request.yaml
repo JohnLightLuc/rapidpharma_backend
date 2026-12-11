@@ -1,0 +1,20 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/conversations/{{conversation_id}}/messages'
+order: 13000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'photo'
+      type: file
+      src: ''
+    - key: 'kind'
+      type: text
+      value: 'ordonnance'
+      description: 'photo ou ordonnance'
+    - key: 'body'
+      type: text
+      value: ''

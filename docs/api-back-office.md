@@ -1,4 +1,4 @@
-# API · Back office : tableau de bord, pharmacies, gardes, patients, recherches, organismes et paramètres
+# API · Back office
 
 Base : `/api/v1/admin`. Accès par module selon le rôle (`config/roles.php`) : `r` = lecture, `w` = modification.
 
@@ -124,3 +124,54 @@ Référentiel commun des assurances, mutuelles, gestionnaires et bons. Un organi
 | `unanswered_alert_after` | Requêtes sans réponse de suite avant l'alerte du tableau de bord, de 1 à 50 | 5 |
 
 La réponse donne les valeurs en vigueur, les valeurs par défaut et la date de la dernière modification. Chaque modification est inscrite au journal d'audit avec les valeurs d'avant et d'après. Le prix d'une recherche se règle dans la tarification.
+
+## Finances
+
+### Tarification (module `tarifs`)
+
+| Appel | Accès | Corps |
+|---|---|---|
+| `GET pricing` | r | |
+| `PUT pricing` | w | Tous les champs ci-dessous |
+
+| Champ | Valeurs |
+|---|---|
+| `search_price` | Prix d'une recherche sans abonnement, de 0 à 10 000 F |
+| `reservation.enabled` | Mise de côté proposée aux patients |
+| `reservation.fee` | Frais fixe de réservation, de 0 à 10 000 F |
+| `reservation.pharmacy_share` | Part de la pharmacie, en % |
+| `reservation.hold_hours` | Délai de retrait, de 1 à 48 h |
+| `plans.{mensuel,trimestriel,annuel}.price` | Prix de chaque formule ; les trois sont obligatoires |
+
+Les nouveaux tarifs s'appliquent aux opérations suivantes. Une réservation ou un abonnement déjà payé garde son prix. Le journal d'audit ne garde que les valeurs modifiées, avant et après.
+
+### Paiements (module `pays`)
+
+| Appel | Accès | Filtres |
+|---|---|---|
+| `GET payments` | r | `q` (référence, référence de l'opérateur, téléphone, identifiant du patient), `purpose`, `method`, `status`, `from`, `to`, `page` |
+| `GET payments/{ref}` | r | |
+
+- La liste est paginée par 30, les plus récents d'abord. `total_success` donne le montant encaissé parmi les paiements filtrés.
+- Le détail ajoute la référence de l'opérateur, le numéro payeur, le motif d'échec, et l'abonnement ou la réservation payés.
+- Il n'y a pas de remboursement par mobile money : un refus de pharmacie est recrédité sur le porte-monnaie.
+
+### Abonnements (module `subs`)
+
+`GET subscriptions` : filtres `plan` et `status` (`active`, `ending` pour ceux qui arrivent à échéance dans les 7 jours, `expired`, `cancelled`).
+
+`summary.active` donne, par formule, le prix actuel et le nombre d'abonnés en cours. `summary.month` donne le nombre et le montant des abonnements souscrits ce mois-ci.
+
+### Trésorerie (module `treso`)
+
+`GET treasury?month=AAAA-MM` (mois en cours par défaut), en FCFA.
+
+| Partie | Contenu |
+|---|---|
+| `cash_in` | Argent reçu par mobile money : recharges, et paiements directs d'abonnements ou de frais |
+| `revenue` | Recherches payées moins leurs recrédits, abonnements, part RapidPharma des frais de réservation, moins les gestes commerciaux ; `total` |
+| `details` | Recherches payées et recréditées, frais de réservation recrédités, frais en attente (réservations pas encore retirées) |
+| `pharmacies_due` | Part des frais due aux pharmacies : total et détail par pharmacie |
+| `wallets_balance` | Total des porte-monnaie aujourd'hui, dû aux patients |
+
+Une part de frais est acquise quand la réservation est retirée, ou confirmée puis non retirée. Sinon, les frais sont recrédités au patient. Le versement aux pharmacies n'est pas encore suivi dans l'API.

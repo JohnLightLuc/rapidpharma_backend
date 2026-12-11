@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Code remis par la pharmacie, puis recherche autour du patient. Doc : docs/api-codes-recherches.md
+order: 4000

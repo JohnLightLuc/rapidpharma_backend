@@ -1,0 +1,15 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/conversations/{{conversation_id}}/messages'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "body": "Oui, en respectant 6 heures entre deux prises."
+    }

@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Seuls les produits bientôt périmés ou périmés se déposent.
+method: POST
+url: '{{base_url}}/client/health/boxes/deposits'
+order: 27000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "qr": "{{box_qr}}",
+      "items": [
+        "{{cabinet_id}}"
+      ]
+    }

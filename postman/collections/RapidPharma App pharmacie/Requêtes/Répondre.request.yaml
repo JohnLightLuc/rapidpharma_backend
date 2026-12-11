@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Une liste vide signifie « Indisponible ». En mode liste, seuls les produits demandés sont acceptés.
+method: POST
+url: '{{base_url}}/pharmacy/requests/{{dispatch_id}}/answer'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "lines": [
+        {
+          "n": "Amoxicilline 500 mg",
+          "q": 1,
+          "available": true,
+          "unit_price": 3200
+        },
+        {
+          "n": "Paracétamol 1 g",
+          "q": 2,
+          "available": false,
+          "equivalent": "Efferalgan 1 g"
+        }
+      ]
+    }

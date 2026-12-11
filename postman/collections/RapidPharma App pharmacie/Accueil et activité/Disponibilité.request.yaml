@@ -1,0 +1,15 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/pharmacy/availability'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "available": true
+    }

@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Export et suppression du compte. Doc : docs/api-donnees.md
+order: 10000

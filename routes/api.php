@@ -293,6 +293,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('params', [Admin\ParamsController::class, 'show'])->middleware('admin:params')->name('params');
         Route::put('params', [Admin\ParamsController::class, 'update'])->middleware('admin:params,w')->name('params.update');
 
+        // Finances
+        Route::get('subscriptions', Admin\SubscriptionController::class)->middleware('admin:subs')->name('subscriptions');
+        Route::middleware('admin:pays')->group(function () {
+            Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments');
+            Route::get('payments/{payment:ref}', [Admin\PaymentController::class, 'show'])->name('payments.show');
+        });
+        Route::get('treasury', Admin\TreasuryController::class)->middleware('admin:treso')->name('treasury');
+        Route::get('pricing', [Admin\PricingController::class, 'show'])->middleware('admin:tarifs')->name('pricing');
+        Route::put('pricing', [Admin\PricingController::class, 'update'])->middleware('admin:tarifs,w')->name('pricing.update');
+
         // Box de collecte
         Route::middleware('admin:boxes')->group(function () {
             Route::get('boxes', [Admin\BoxController::class, 'index'])->name('boxes');

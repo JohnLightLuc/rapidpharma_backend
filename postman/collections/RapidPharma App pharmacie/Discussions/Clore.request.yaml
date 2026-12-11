@@ -1,0 +1,7 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/pharmacy/conversations/{{conversation_id}}/close'
+order: 4000
+headers:
+  - key: Accept
+    value: application/json

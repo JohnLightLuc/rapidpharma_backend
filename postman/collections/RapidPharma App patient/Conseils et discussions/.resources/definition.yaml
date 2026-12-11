@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Discussions avec un pharmacien réservées aux abonnés. Doc : docs/api-conseils.md
+order: 8000

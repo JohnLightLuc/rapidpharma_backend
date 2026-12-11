@@ -1,0 +1,36 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/searches'
+order: 3000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "{{search_code}}",
+      "lat": 5.3964,
+      "lng": -3.9892,
+      "mode": "liste",
+      "products": [
+        {
+          "n": "Amoxicilline 500 mg",
+          "q": 1
+        },
+        {
+          "n": "Paracétamol 1 g",
+          "q": 2
+        }
+      ],
+      "zone_label": "Domicile · Cocody",
+      "radius_km": 3
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.ref) pm.collectionVariables.set('search_ref', d.ref);

@@ -1,0 +1,45 @@
+$kind: http-request
+description: |-
+  hours remplace toute la semaine ; null = fermé. services : liste des clés actives.
+method: PATCH
+url: '{{base_url}}/pharmacy/profile'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "hours": {
+        "lun": {
+          "open": "07:30",
+          "close": "20:00"
+        },
+        "mar": {
+          "open": "07:30",
+          "close": "20:00"
+        },
+        "mer": {
+          "open": "07:30",
+          "close": "20:00"
+        },
+        "jeu": {
+          "open": "07:30",
+          "close": "20:00"
+        },
+        "ven": {
+          "open": "07:30",
+          "close": "20:00"
+        },
+        "sam": {
+          "open": "08:00",
+          "close": "13:00"
+        },
+        "dim": null
+      },
+      "phone": "2722470000",
+      "landmark": "Face à la station"
+    }

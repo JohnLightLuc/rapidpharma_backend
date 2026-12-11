@@ -1,0 +1,26 @@
+$kind: http-request
+description: |-
+  Valeurs de theme : GET client/advice/options.
+method: POST
+url: '{{base_url}}/pharmacy/articles'
+order: 2000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "type": "conseil",
+      "title": "Bien conserver ses médicaments",
+      "theme": "Prévention",
+      "body": "À l'abri de la chaleur et de l'humidité…"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.id) pm.collectionVariables.set('article_id', d.id);

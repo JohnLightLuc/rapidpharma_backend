@@ -1,0 +1,19 @@
+$kind: http-request
+description: |-
+  phone ou email.
+method: POST
+url: '{{base_url}}/pharmacy/auth/code'
+order: 1000
+auth:
+  type: noauth
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{pharmacy_phone}}"
+    }

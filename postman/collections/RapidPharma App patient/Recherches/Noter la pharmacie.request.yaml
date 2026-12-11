@@ -1,0 +1,19 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/searches/{{search_ref}}/review'
+order: 10000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "rating": 5,
+      "tags": [
+        "Réponse rapide"
+      ],
+      "comment": "Très rapide"
+    }

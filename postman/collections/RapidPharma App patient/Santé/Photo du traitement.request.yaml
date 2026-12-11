@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/health/medications/{{medication_id}}/photo'
+order: 8000
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: formdata
+  content:
+    - key: 'photo'
+      type: file
+      src: ''
+      description: '5 Mo au plus'

@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  scheduled_at tel que reçu dans « Prises du jour ».
+method: POST
+url: '{{base_url}}/client/health/medications/{{medication_id}}/intakes'
+order: 7000
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "taken",
+      "scheduled_at": "2026-12-10T08:00:00+00:00"
+    }
