@@ -236,7 +236,7 @@ class ClientDataService
                 'reponses' => $search->responses->map(fn ($response) => ['pharmacie' => $response->pharmacy?->name] + $this->row($response))->all(),
             ]),
             'reservations' => $this->rows($client->reservations()->with('pharmacy:id,name')->get(), fn ($reservation) => ['pharmacie' => $reservation->pharmacy->name]),
-            'avis' => $this->rows($client->reviews()->with('pharmacy:id,name')->get(), fn ($review) => ['pharmacie' => $review->pharmacy->name]),
+            'avis' => $this->rows($client->reviews()->with('pharmacy:id,name')->get(), fn ($review) => ['pharmacie' => $review->pharmacy?->name]),
             'paiements' => $this->rows($client->payments()->get()),
             'porte_monnaie' => $this->rows($client->walletTransactions()->get()),
             'abonnements' => $this->rows($client->subscriptions()->get()),

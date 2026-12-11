@@ -85,6 +85,22 @@ class DataTest extends TestCase
         $this->actingAs($this->other())->get(self::URL."/data/exports/{$id}")->assertNotFound();
     }
 
+    public function test_export_includes_a_review_without_pharmacy(): void
+    {
+        $this->fill($this->client);
+        $this->client->reservations()->delete(); // recherche terminée sans réservation : l'avis ne désigne aucune pharmacie
+        $this->postJson('/api/v1/client/searches/RQ-1/review', ['rating' => 4])->assertCreated();
+        $this->assertNull($this->client->reviews()->sole()->pharmacy_id);
+
+        $id = $this->postJson(self::URL.'/data/exports')->assertAccepted()->json('data.id');
+        $this->artisan('data:exports')->assertSuccessful();
+        $this->getJson(self::URL.'/data')->assertJsonPath('data.export.status', 'ready');
+
+        $data = $this->unzip($this->get(self::URL."/data/exports/{$id}")->assertOk()->streamedContent(), $files);
+        $this->assertNull($data['avis'][0]['pharmacie']);
+        $this->assertSame(4, $data['avis'][0]['rating']);
+    }
+
     public function test_expired_or_failed_exports_can_be_requested_again(): void
     {
         $id = $this->postJson(self::URL.'/data/exports')->json('data.id');
