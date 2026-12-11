@@ -4,6 +4,7 @@ return [
 
     // Codes de connexion. Durées en secondes.
     'otp' => [
+        'test_code' => env('OTP_TEST_CODE'), // code fixe à 6 chiffres pour les essais, ignoré en production
         'ttl' => 600,
         'resend_after' => 42,
         'max_attempts' => 3,

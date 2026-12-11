@@ -57,4 +57,5 @@ Le numéro est accepté avec ou sans espaces et indicatif (`+225 07 08 12 34 56`
 - Code à 6 chiffres, valable 10 minutes, à usage unique. Un nouveau code remplace le précédent, mais ne lève pas un blocage.
 - 5 codes par heure et par numéro, 60 par heure et par adresse IP. Réglages dans `config/rapidpharma.php`.
 - En local, le code est écrit dans `storage/logs/laravel.log`. En production, l'API refuse tout envoi sans fournisseur de SMS.
+- Pour les essais, `OTP_TEST_CODE=123456` dans `.env` remplace le code au hasard, pour les patients et les pharmacies (en local aussi pour les administrateurs). Il faut quand même demander un code avant, et les limites restent les mêmes. Ignoré si `APP_ENV=production` ; sur un serveur public, ne l'utiliser qu'avec des données fictives.
 - Les codes sont supprimés après un jour par `model:prune` : le planificateur de Laravel (`schedule:run`) doit tourner en production.

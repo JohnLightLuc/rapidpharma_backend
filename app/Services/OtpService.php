@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\AdminOtp;
 use App\Sms\SmsSender;
 use App\Support\OtpTarget;
 use Illuminate\Database\Eloquent\Model;
@@ -25,7 +26,7 @@ class OtpService
         $this->limit($resend, 1, $config['resend_after']);
         $this->limit($target->key('otp-login'), $config['max_per_login_hourly'], 3600);
 
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = $this->testCode($target) ?? str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $hash = Hash::make($code);
 
         if ($target->owner === null) {
@@ -82,6 +83,15 @@ class OtpService
         if (! $target->model::whereKey($otp->id)->whereNull('consumed_at')->update(['consumed_at' => now()])) {
             throw $this->expired();
         }
+    }
+
+    /** Code fixe pour les essais (OTP_TEST_CODE). Jamais en production ; en local seulement pour le back office. */
+    private function testCode(OtpTarget $target): ?string
+    {
+        $code = (string) config('rapidpharma.otp.test_code');
+        $allowed = $target->model === AdminOtp::class ? app()->isLocal() : ! app()->isProduction();
+
+        return $allowed && preg_match('/\A\d{6}\z/', $code) ? $code : null;
     }
 
     private function deliver(OtpTarget $target, string $message): void

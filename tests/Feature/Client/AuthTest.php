@@ -6,7 +6,9 @@ use App\Models\Admin;
 use App\Models\Client;
 use App\Models\ClientOtp;
 use App\Providers\AppServiceProvider;
+use App\Services\OtpService;
 use App\Sms\SmsSender;
+use App\Support\OtpTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
@@ -196,6 +198,34 @@ class AuthTest extends TestCase
         $this->travel(25)->hours();
         $this->artisan('model:prune', ['--model' => [ClientOtp::class]]);
         $this->assertDatabaseCount('client_otps', 0);
+    }
+
+    public function test_fixed_test_code_works_except_in_production(): void
+    {
+        config(['rapidpharma.otp.test_code' => '123456']);
+        $this->client();
+        $this->verify('123456')->assertUnprocessable(); // aucun code demandé
+        $this->sendCode()->assertOk();
+        $this->verify('123456')->assertOk()->assertJsonPath('data.registered', true);
+
+        $sent = function (OtpTarget $target): string {
+            $this->travel(1)->minutes();
+            app(OtpService::class)->send($target, '127.0.0.1');
+
+            return $this->lastCode();
+        };
+        $patient = OtpTarget::phone(self::PHONE);
+        $admin = Admin::create(['name' => 'Awa', 'email' => 'awa@example.test', 'role' => 'support', 'status' => 'active']);
+        $adminTarget = OtpTarget::admin($admin, '0700000009'); // par numéro, pour lire le code dans le faux SMS
+
+        $this->assertNotSame('123456', $sent($adminTarget)); // back office : en local seulement
+        $this->app['env'] = 'local';
+        $this->assertSame('123456', $sent($adminTarget));
+        config(['rapidpharma.otp.test_code' => '12']);
+        $this->assertNotSame('12', $sent($patient));
+        config(['rapidpharma.otp.test_code' => '123456']);
+        $this->app['env'] = 'production';
+        $this->assertNotSame('123456', $sent($patient));
     }
 
     public function test_production_refuses_to_log_codes(): void
