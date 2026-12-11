@@ -317,6 +317,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('boxes/{box:code}/collect', [Admin\BoxController::class, 'collect'])->name('boxes.collect');
         });
 
+        // Espace santé : chiffres anonymes (RG-110)
+        Route::get('health', Admin\HealthController::class)->middleware('admin:sante')->name('health');
+
         // Relecture des conseils
         Route::get('articles', [Admin\ArticleController::class, 'index'])->middleware('admin:content')->name('articles');
         Route::get('articles/{id}', [Admin\ArticleController::class, 'show'])->whereNumber('id')->middleware('admin:content')->name('articles.show');

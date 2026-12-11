@@ -19,13 +19,33 @@ class ArticleController extends Controller
 {
     private const STATUSES = ['review', 'reported', 'published', 'removed'];
 
-    /** Ce qui attend une décision : les plus anciens d'abord. */
+    /** Ce qui attend une décision : les plus anciens d'abord ; sinon les derniers publiés ou modifiés. */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $status = $request->validate(['status' => ['nullable', 'in:'.implode(',', self::STATUSES)]])['status'] ?? 'review';
+        $data = $request->validate([
+            'status' => ['nullable', 'in:all,'.implode(',', self::STATUSES)],
+            'type' => ['nullable', 'in:conseil,astuce'],
+            'theme' => ['nullable', 'string', 'max:40'],
+            'pharmacy' => ['nullable', 'string', 'max:20'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $status = $data['status'] ?? 'review';
+        $like = isset($data['q']) ? '%'.addcslashes($data['q'], '%_\\').'%' : null;
         $counts = Article::toBase()->whereIn('status', self::STATUSES)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return ArticleResource::collection($this->query()->where('status', $status)->orderBy('updated_at', in_array($status, ['review', 'reported'], true) ? 'asc' : 'desc')->orderBy('id')->paginate(20)->withQueryString())
+        $query = $this->query()
+            ->when($status !== 'all', fn (Builder $q) => $q->where('status', $status))
+            ->when($data['type'] ?? null, fn (Builder $q, string $type) => $q->where('type', $type))
+            ->when($data['theme'] ?? null, fn (Builder $q, string $theme) => $q->where('theme', $theme))
+            ->when($data['pharmacy'] ?? null, fn (Builder $q, string $code) => $q->whereHas('pharmacy', fn (Builder $p) => $p->where('code', $code)))
+            ->when($like, fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereAny(['title', 'author'], 'like', $like)->orWhereHas('pharmacy', fn (Builder $p) => $p->where('name', 'like', $like))));
+        match ($status) {
+            'review', 'reported' => $query->orderBy('updated_at')->orderBy('id'),
+            'published' => $query->orderByDesc('published_at')->orderByDesc('id'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
+
+        return ArticleResource::collection($query->paginate(20)->withQueryString())
             ->additional(['counts' => collect(self::STATUSES)->mapWithKeys(fn (string $key) => [$key => (int) ($counts[$key] ?? 0)])]);
     }
 

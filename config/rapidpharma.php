@@ -36,6 +36,7 @@ return [
         'units' => ['µg', 'mg', 'g', 'mL', 'L', 'mg/mL', 'mg/5 mL', 'mg/g', '%', 'UI/mL', 'µg/dose', 'mg/dose', 'mg/24 h', 'µg/h', 'UI', 'mmol', 'goutte'],
         'max_items' => 100, // par patient, pour chaque liste
         'low_stock_days' => 3,
+        'min_patients' => 5, // back office : aucun chiffre pour un groupe plus petit
     ],
 
     // Conseils en ligne : thèmes des articles et motifs des discussions.

@@ -125,6 +125,23 @@ Référentiel commun des assurances, mutuelles, gestionnaires et bons. Un organi
 
 La réponse donne les valeurs en vigueur, les valeurs par défaut et la date de la dernière modification. Chaque modification est inscrite au journal d'audit avec les valeurs d'avant et d'après. Le prix d'une recherche se règle dans la tarification.
 
+## Santé (module `sante`)
+
+`GET health?month=AAAA-MM` : usage de l'espace santé, en lecture seule. Chiffres agrégés et anonymes (RG-110) : ni patient, ni nom de produit.
+
+`subscribers` : patients dont l'abonnement en cours comprend l'espace santé. `min_patients` : plus petit groupe affiché (5, dans `config/rapidpharma.php`).
+
+| Partie | `figures` |
+|---|---|
+| `reminders` | `active` : traitements à heures fixes en cours |
+| `intakes` | Prises prévues des 30 derniers jours, sans aujourd'hui : `taken`, `skipped` (ignorées), `missed` (non notées), `total` et `adherence` (% de prises notées « pris », `null` sans prise) |
+| `appointments` | Rendez-vous du mois demandé (mois en cours par défaut) : `total`, `upcoming`, `past`, `cancelled`. L'application ne sait pas si le patient s'y est rendu |
+| `cabinet` | Produits suivis : `items`, `expired`, `within_30_days`, `within_90_days` (de 31 à 90 jours), `valid`, `no_date`, et `alerted_this_month` |
+
+Chaque partie donne aussi `patients` et `masked`. Si elle concerne de 1 à 4 patients, `masked` vaut `true`, et `patients` et `figures` valent `null` : afficher « Trop peu de patients ». Les rappels, les prises et les produits ne comptent que les abonnés actuels.
+
+Les patients sont prévenus automatiquement des péremptions, à la date qu'ils ont choisie : le back office n'envoie pas d'alerte.
+
 ## Finances
 
 ### Tarification (module `tarifs`)

@@ -61,9 +61,11 @@ Base : `/api/v1/admin`. Module `content`.
 
 | Appel | Corps |
 |---|---|
-| `GET articles` | `status` : `review` (par défaut), `reported`, `published`, `removed`. `counts` à côté de `data` |
+| `GET articles` | `status` : `review` (par défaut), `reported`, `published`, `removed`, `all`. Filtres `type`, `theme`, `pharmacy` (code), `q` (titre, auteur, nom de la pharmacie). Par 20 |
 | `GET articles/{id}` | |
 | `POST articles/{id}/decision` | `decision` (`publish`, `remove`), `reason` pour un retrait, `updated_at` de la version relue |
+
+Articles à relire et signalés : les plus anciens d'abord. Publiés : les derniers publiés d'abord. `counts`, à côté de `data`, donne le total par état, sans tenir compte des filtres. Les brouillons restent privés à la pharmacie.
 
 Si la pharmacie a modifié l'article entre-temps : 409 `article_changed`. Publier un article signalé remet ses signalements à zéro. Le back office n'a pas accès aux discussions.
 
