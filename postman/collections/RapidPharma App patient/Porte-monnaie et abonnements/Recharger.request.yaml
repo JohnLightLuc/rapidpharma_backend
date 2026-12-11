@@ -1,0 +1,23 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/client/wallet/recharges'
+order: 1200
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": 1000,
+      "method": "wave"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const d = pm.response.json().data || {};
+      if (d.ref) pm.collectionVariables.set('recharge_ref', d.ref);
+      if (d.payment_url) pm.collectionVariables.set('payment_url', d.payment_url);

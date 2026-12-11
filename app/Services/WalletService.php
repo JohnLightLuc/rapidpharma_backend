@@ -16,7 +16,7 @@ class WalletService
     public function pay(Client $client, int $amount, string $purpose, array $data = []): Payment
     {
         return DB::transaction(function () use ($client, $amount, $purpose, $data) {
-            $payment = $client->payments()->create($data + ['ref' => $this->ref(), 'purpose' => $purpose, 'method' => 'wallet', 'amount' => $amount, 'status' => 'success', 'paid_at' => now()]);
+            $payment = $client->payments()->create($data + ['ref' => $this->newRef(), 'purpose' => $purpose, 'method' => 'wallet', 'amount' => $amount, 'status' => 'success', 'paid_at' => now()]);
             $this->debit($client, $amount, $purpose, $payment->ref);
 
             return $payment;
@@ -34,7 +34,8 @@ class WalletService
         $this->move($client, $amount, $type, $reference, $by);
     }
 
-    private function ref(): string
+    /** Référence unique d'un paiement. */
+    public function newRef(): string
     {
         for ($try = 0; $try < 20; $try++) {
             $ref = 'PAY-'.now()->format('ymd').'-'.random_int(100000, 999999);

@@ -1,0 +1,15 @@
+$kind: http-request
+method: POST
+url: '{{payment_url}}'
+order: 1400
+headers:
+  - key: Accept
+    value: application/json
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "outcome": "success"
+    }

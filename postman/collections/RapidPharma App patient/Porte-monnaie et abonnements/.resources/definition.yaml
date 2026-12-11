@@ -1,4 +1,4 @@
 $kind: collection
 description: |-
-  Paiement par porte-monnaie seulement pour l'instant. Doc : docs/api-porte-monnaie-abonnements.md
+  Recharge par mobile money (simulée hors production), puis paiement avec le porte-monnaie. Doc : docs/api-porte-monnaie-abonnements.md
 order: 6000

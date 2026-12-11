@@ -26,6 +26,12 @@ variables:
   - key: response_id
     value: ''
     description: 'id d''une réponse, lu dans le détail de la recherche'
+  - key: recharge_ref
+    value: ''
+    description: 'Rempli par « Recharger »'
+  - key: payment_url
+    value: ''
+    description: 'Page de paiement, remplie par « Recharger »'
   - key: reservation_id
     value: ''
     description: ''

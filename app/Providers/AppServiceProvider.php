@@ -6,6 +6,8 @@ use App\Models\Admin;
 use App\Models\Client;
 use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
+use App\Payments\PaymentGateway;
+use App\Payments\SimulatedGateway;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -27,6 +29,15 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return new LogSmsSender;
+        });
+
+        $this->app->bind(PaymentGateway::class, function () {
+            // En production, un paiement simulé donnerait du crédit gratuit.
+            if (! SimulatedGateway::enabled()) {
+                throw new RuntimeException('Aucun prestataire de paiement configuré (PAYMENT_DRIVER).');
+            }
+
+            return new SimulatedGateway;
         });
     }
 
@@ -52,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
         // Essais de codes de recherche par un patient, et recherches de patients par une pharmacie.
         RateLimiter::for('search-code', fn (Request $request) => Limit::perMinute(10)->by('client:'.$request->user()->getKey()));
         RateLimiter::for('client-lookup', fn (Request $request) => Limit::perHour(60)->by('pharmacy:'.$request->user()->pharmacy_id));
+
+        // Recharges du porte-monnaie : chacune ouvre une demande chez le prestataire.
+        RateLimiter::for('recharge', fn (Request $request) => Limit::perMinute(5)->by('client:'.$request->user()->getKey()));
 
         // Ouverture de tickets de support.
         RateLimiter::for('tickets', fn (Request $request) => Limit::perDay(10)->by($request->user()->getMorphClass().':'.$request->user()->getKey()));

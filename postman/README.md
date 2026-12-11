@@ -2,7 +2,7 @@
 
 Deux collections couvrent toute l'API des applications mobiles :
 
-- `collections/RapidPharma App patient` : 86 requêtes ;
+- `collections/RapidPharma App patient` : 89 requêtes ;
 - `collections/RapidPharma App pharmacie` : 62 requêtes, valables aussi pour l'espace web des pharmacies.
 
 L'environnement `environments/RapidPharma local.environment.yaml` pointe sur une API locale (`http://localhost:8000/api/v1`). Il contient aussi le numéro du patient de démonstration et celui de la pharmacie de démonstration, tous deux créés par `php artisan db:seed`.
@@ -21,6 +21,10 @@ L'environnement `environments/RapidPharma local.environment.yaml` pointe sur une
 - En cas d'erreur, le code de l'app se base sur le champ `error`. Le champ `message` peut être affiché tel quel.
 - Pour les envois de fichiers (photos, ordonnance, pièces du dossier pharmacie), choisir le fichier dans Postman avant d'envoyer la requête.
 - Chaque collection se termine par le dossier « Déconnexion », à lancer en dernier.
+
+## Recharger le porte-monnaie
+
+Dans « Porte-monnaie et abonnements » : lancer « Recharger », puis « Simuler le paiement », puis « Suivre une recharge ». Changer `outcome` pour essayer un refus, une confirmation perdue ou reçue deux fois. Aucun argent réel ne circule.
 
 ## Parcours complet
 

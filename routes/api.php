@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
+use App\Http\Controllers\JekoWebhookController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganismeController;
+use App\Http\Controllers\PaymentSimulatorController;
 use App\Http\Controllers\Pharmacy;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +20,13 @@ Route::get('organismes', [OrganismeController::class, 'index'])->middleware('aut
 
 // Article partagé, lu sans compte (landing page)
 Route::get('articles/{id}', [Client\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
+
+// Confirmations de paiement de Jeko, signées. Sans limite d'appels : une confirmation refusée serait perdue.
+Route::post('webhooks/jeko', JekoWebhookController::class)->withoutMiddleware('throttle:api')->name('webhooks.jeko');
+
+// Faux mobile money, hors production
+Route::get('simulator/payments/{id}', [PaymentSimulatorController::class, 'show'])->whereUuid('id')->name('simulator.payment');
+Route::post('simulator/payments/{id}', [PaymentSimulatorController::class, 'finish'])->whereUuid('id')->name('simulator.payment.finish');
 
 // Application patient
 Route::prefix('client')->name('client.')->group(function () {
@@ -102,6 +111,8 @@ Route::prefix('client')->name('client.')->group(function () {
             });
 
             Route::get('wallet', Client\WalletController::class)->name('wallet');
+            Route::post('wallet/recharges', [Client\RechargeController::class, 'store'])->middleware('throttle:recharge')->name('recharges.store');
+            Route::get('wallet/recharges/{ref}', [Client\RechargeController::class, 'show'])->name('recharges.show');
             Route::get('subscriptions', [Client\SubscriptionController::class, 'index'])->name('subscriptions');
             Route::post('subscriptions', [Client\SubscriptionController::class, 'store'])->name('subscriptions.store');
 

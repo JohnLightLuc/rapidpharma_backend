@@ -136,6 +136,9 @@ class ClientDataService
             if ($client->reservations()->whereIn('status', ['to_confirm', 'to_pickup'])->exists()) {
                 throw new ApiException(409, 'reservation_running', 'Une réservation est en cours. Attendez son retrait ou son expiration avant de supprimer votre compte.');
             }
+            if ($client->payments()->where('purpose', 'recharge')->where('status', 'pending')->exists()) {
+                throw new ApiException(409, 'recharge_running', 'Une recharge est en cours. Attendez sa confirmation, 30 minutes au plus, avant de supprimer votre compte.');
+            }
 
             $conversations = $client->conversations()->pluck('id');
             $searches = $client->searches()->where(fn ($query) => $query->whereNotNull('media_path')->orWhereNotNull('voucher_path'));

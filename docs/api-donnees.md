@@ -7,7 +7,7 @@
 | `GET me/data` | Résumé de l'écran, dernier export | |
 | `POST me/data/exports` | 202 et l'export à préparer ; 200 et l'export existant s'il est en préparation, ou prêt depuis moins de 24 h | |
 | `GET me/data/exports/{id}` | L'archive ZIP | 409 `export_not_ready`, 410 `export_expired` |
-| `DELETE me` | 204 | 409 `search_running`, 409 `reservation_running` |
+| `DELETE me` | 204 | 409 `search_running`, 409 `reservation_running`, 409 `recharge_running` |
 
 ## Résumé
 

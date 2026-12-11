@@ -29,6 +29,7 @@ class WalletController extends Controller
             'wallet' => $client->wallet,
             'search_price' => $price,
             'searches_left' => $price > 0 ? intdiv($client->wallet, $price) : null,
+            'recharge' => config('rapidpharma.recharge'), // montants acceptés et opérateurs
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ]);
     }

@@ -69,6 +69,20 @@ return [
     'villes' => ['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Daloa', 'Korhogo', 'Man', 'Gagnoa', 'Abengourou', 'Divo', 'Soubré', 'Bondoukou', 'Grand-Bassam', 'Autre'],
     'communes' => ['Abobo', 'Adjamé', 'Anyama', 'Attécoubé', 'Bingerville', 'Cocody', 'Koumassi', 'Marcory', 'Plateau', 'Port-Bouët', 'Songon', 'Treichville', 'Yopougon'],
 
+    // Recharge du porte-monnaie, en FCFA.
+    'recharge' => [
+        'min' => 100,
+        'max' => 50000,
+        'methods' => ['orange_money' => 'Orange Money', 'mtn_momo' => 'MTN MoMo', 'moov_money' => 'Moov Money', 'wave' => 'Wave'],
+    ],
+
+    // Mobile money. simulator : faux prestataire, refusé en production. return_url : adresse de l'application après le paiement.
+    'payments' => [
+        'driver' => env('PAYMENT_DRIVER', 'simulator'),
+        'return_url' => env('PAYMENT_RETURN_URL', 'rapidpharma://wallet/recharge'),
+        'webhook_secret' => env('JEKO_WEBHOOK_SECRET'),
+    ],
+
     // log : le SMS est écrit dans storage/logs (refusé en production).
     'sms' => ['driver' => env('SMS_DRIVER', 'log')],
 
