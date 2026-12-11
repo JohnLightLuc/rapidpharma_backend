@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -44,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Le back office appelle l'API par le réseau interne : les liens vers les fichiers gardent l'adresse publique.
+        if (! $this->app->environment('local', 'testing')) {
+            URL::forceRootUrl(config('app.url'));
+            URL::forceScheme(parse_url(config('app.url'), PHP_URL_SCHEME) ?: 'https');
+        }
 
         // Noms courts en base (jetons, appareils, notifications, tickets) plutôt que des noms de classes.
         Relation::enforceMorphMap([

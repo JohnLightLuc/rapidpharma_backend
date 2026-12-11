@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
             Organisme::firstOrCreate(['name' => $name], ['type' => $type]);
         }
 
-        if (app()->isLocal()) {
+        if (app()->environment('local', 'staging')) {
             $this->demoPharmacy();
             $this->demoSearch();
             Admin::firstOrCreate(['email' => 'super@example.test'], ['name' => 'Super Admin', 'role' => 'super', 'status' => 'active']);
