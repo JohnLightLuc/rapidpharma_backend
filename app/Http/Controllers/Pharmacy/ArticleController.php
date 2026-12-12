@@ -29,7 +29,7 @@ class ArticleController extends Controller
             'views' => $articles->sum('views'),
             'conversations' => $articles->sum('conversations_count'),
             'likes' => $articles->sum('likers_count'),
-        ]]);
+        ], 'themes' => config('rapidpharma.advice.themes')]);
     }
 
     public function show(Request $request, int $id): ArticleResource

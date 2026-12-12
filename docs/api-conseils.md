@@ -32,7 +32,7 @@ Base : `/api/v1/pharmacy`.
 
 | Appel | Corps |
 |---|---|
-| `GET articles` | `type`. `totals` à côté de `data` : vues, discussions, cœurs |
+| `GET articles` | `type`. À côté de `data` : `totals` (vues, discussions, cœurs) et `themes`, la liste des thèmes |
 | `POST articles`, `PUT articles/{id}` | `type`, `title` (80), facultatifs dans un brouillon : `theme`, `body` (1 200) |
 | `POST articles/{id}/cover` | Fichier `photo` |
 | `POST articles/{id}/submit` | Envoie le brouillon en relecture. 422 `article_incomplete`, 409 `not_a_draft` |

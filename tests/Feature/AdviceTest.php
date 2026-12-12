@@ -90,7 +90,7 @@ class AdviceTest extends TestCase
         $this->putJson("{$url}/like")->assertJsonPath('data.likes', 1)->assertJsonPath('data.liked', true);
         $this->postJson("{$url}/share")->assertJsonPath('data.shares', 1);
         $this->getJson($url)->assertOk();
-        $this->as($this->member)->getJson(self::PRO.'/articles')->assertJsonPath('totals', ['views' => 1, 'conversations' => 0, 'likes' => 1])->assertJsonPath('data.0.shares', 1);
+        $this->as($this->member)->getJson(self::PRO.'/articles')->assertJsonPath('totals', ['views' => 1, 'conversations' => 0, 'likes' => 1])->assertJsonPath('data.0.shares', 1)->assertJsonPath('themes', config('rapidpharma.advice.themes'));
         $this->as($this->client)->deleteJson("{$url}/like")->assertJsonPath('data.likes', 0)->assertJsonPath('data.liked', false);
         $this->assertEquals($article->updated_at, $article->fresh()->updated_at); // la relecture s'appuie sur cette date
     }
