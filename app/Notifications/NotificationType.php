@@ -34,8 +34,14 @@ enum NotificationType: string
     /** Produits retirés : invitation à donner un avis. Écran : la mise de côté. Clés : reservation, search. */
     case ReservationPicked = 'reservation.picked';
 
-    /** Délai de retrait ou de confirmation dépassé. Écran : la mise de côté. Clés : reservation, search. */
+    /**
+     * Délai de retrait ou de confirmation dépassé : au patient, et aux membres de la pharmacie qui ont le droit
+     * « retrait » (produits à remettre en rayon). Écran : la mise de côté. Clés : reservation, search (patient seulement).
+     */
     case ReservationExpired = 'reservation.expired';
+
+    /** Plus qu'une heure pour retirer les produits mis de côté. Écran : la mise de côté. Clés : reservation, search, expires_at. */
+    case ReservationReminder = 'reservation.reminder';
 
     /** Crédit ajouté par RapidPharma. Écran : porte-monnaie. Clé : amount. */
     case WalletCredit = 'wallet.credit';
@@ -57,6 +63,9 @@ enum NotificationType: string
 
     /** Abonnement bientôt terminé. Écran : abonnement. Clé : subscription. */
     case SubscriptionEnding = 'subscription.ending';
+
+    /** Abonnement terminé, sans renouvellement. Écran : abonnement. Clé : subscription. */
+    case SubscriptionExpired = 'subscription.expired';
 
     /** Export des données prêt à télécharger. Écran : Mes données. Clé : export. */
     case DataExportReady = 'data.export_ready';
@@ -81,11 +90,32 @@ enum NotificationType: string
     /** Gardes publiées, au titulaire. Écran : calendrier de garde. Clé : starts_at (liste). */
     case GardePlanned = 'garde.planned';
 
+    /** Gardes retirées d'un planning déjà publié, au titulaire. Écran : calendrier de garde. Clé : starts_at (liste). */
+    case GardeRemoved = 'garde.removed';
+
+    /** Avis d'un patient après un retrait, aux membres qui ont le droit « retrait ». Écran : la mise de côté. Clés : reservation, rating. */
+    case ReviewNew = 'review.new';
+
     /** Article publié par RapidPharma, aux membres qui ont le droit « art ». Écran : l'article. Clé : article. */
     case ArticlePublished = 'article.published';
 
     /** Article refusé ou retiré, aux membres qui ont le droit « art ». Écran : l'article. Clé : article. */
     case ArticleRemoved = 'article.removed';
+
+    /**
+     * Dépôt d'un patient dans la box, aux membres qui ont le droit « box ». Liste des notifications seulement, sans
+     * push : un dépôt n'appelle aucune action. Écran : la box. Clés : box (code), deposit, items, fill_percent.
+     */
+    case BoxDeposit = 'box.deposit';
+
+    /** Box remplie au seuil d'alerte (85 %), aux membres « box ». Envoyée une fois par remplissage. Écran : la box. Clés : box, fill_percent. */
+    case BoxNearFull = 'box.near_full';
+
+    /** Box pleine, plus proposée aux patients, aux membres « box ». Écran : la box. Clés : box, fill_percent. */
+    case BoxFull = 'box.full';
+
+    /** Box vidée par un collègue ou par RapidPharma, aux autres membres « box ». Écran : la box. Clés : box, items. */
+    case BoxCollected = 'box.collected';
 
     // ─── Patient et pharmacie ───────────────────────────────────────────────────
 
@@ -110,9 +140,15 @@ enum NotificationType: string
         return match ($this) {
             self::SearchCode, self::SearchAnswered, self::SearchNoAnswer => 'notify_searches',
             self::HealthIntake, self::HealthAppointment, self::HealthExpiry => 'notify_health',
-            self::SubscriptionEnding => 'notify_subscription',
+            self::SubscriptionEnding, self::SubscriptionExpired => 'notify_subscription',
             default => null,
         };
+    }
+
+    /** Envoyée en push ; sinon, seulement dans la liste des notifications de l'application. */
+    public function isPushed(): bool
+    {
+        return $this !== self::BoxDeposit;
     }
 
     /** Doit sonner tout de suite, même téléphone en veille : la pharmacie a peu de temps pour répondre. */

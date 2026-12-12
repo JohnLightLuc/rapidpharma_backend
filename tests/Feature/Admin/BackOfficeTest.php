@@ -159,6 +159,11 @@ class BackOfficeTest extends TestCase
         $this->putJson(self::URL.'/garde/2026-12', ['weeks' => ['2026-12-05' => ['OFF-0001'], '2026-12-19' => ['OFF-0001']]])->assertOk()
             ->assertJsonPath('data.weeks.2.pharmacies.0.code', 'OFF-0001');
         $this->assertSame(2, $this->titulaire->notifications()->count());
+
+        // Une semaine à venir retirée d'un planning publié : la pharmacie est prévenue.
+        $this->putJson(self::URL.'/garde/2026-12', ['weeks' => ['2026-12-19' => []]])->assertOk();
+        $removed = $this->titulaire->notifications()->where('type', 'garde.removed')->sole();
+        $this->assertSame(['Garde annulée', "Votre pharmacie n'est plus de garde la semaine du samedi 19 décembre."], [$removed->data['title'], $removed->data['body']]);
     }
 
     public function test_only_saturdays_of_the_month_and_active_pharmacies_are_accepted(): void

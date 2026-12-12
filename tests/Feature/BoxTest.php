@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendPushNotification;
 use App\Models\Admin;
 use App\Models\AuditLog;
 use App\Models\BoxDeposit;
@@ -12,6 +13,7 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -151,6 +153,59 @@ class BoxTest extends TestCase
         $this->box($this->pharmacy);
         $member = $this->pharmacy->users()->create(['name' => 'Yao', 'phone' => '0500000001', 'rights' => ['reply']])->refresh();
         $this->as($member)->getJson(self::PRO)->assertForbidden()->assertJsonPath('right', 'box');
+    }
+
+    public function test_team_is_told_about_deposits_and_filling_once(): void
+    {
+        Queue::fake();
+        $this->box($this->pharmacy, 32);
+        $owner = $this->member();
+        $owner->pushDevices()->create(['token' => 'tok-1', 'platform' => 'android']);
+        $boxer = $this->pharmacy->users()->create(['name' => 'Awa', 'phone' => '0500000002', 'rights' => ['box']])->refresh();
+        $other = $this->pharmacy->users()->create(['name' => 'Yao', 'phone' => '0500000001', 'rights' => ['reply']])->refresh();
+        $types = fn (PharmacyUser $member) => $member->notifications()->orderBy('created_at')->orderBy('id')->pluck('type')->sort()->values()->all();
+
+        $this->as($this->client);
+        $this->deposit([$this->item('2026-11-30')->id])->assertCreated(); // 33 / 40 : 83 %
+        $this->assertSame(['box.deposit'], $types($owner));
+        $deposit = $owner->notifications()->sole();
+        $this->assertSame(['title' => 'Nouveau dépôt dans la box', 'body' => 'Un patient a déposé 1 produit périmé. Box remplie à 83 %.', 'box' => 'BX-0141', 'fill_percent' => 83, 'deposit' => BoxDeposit::sole()->id, 'items' => 1], $deposit->data);
+        Queue::assertNothingPushed(); // un dépôt reste dans l'application
+
+        $this->deposit([$this->item('2026-11-30')->id, $this->item('2026-11-30')->id])->assertCreated(); // 35 : 88 %
+        $this->assertSame(['box.deposit', 'box.deposit', 'box.near_full'], $types($owner));
+        $this->assertSame('La box BX-0141 est remplie à 88 %. Pensez à la vider et à remettre les médicaments à votre grossiste.', $owner->notifications()->where('type', 'box.near_full')->sole()->data['body']);
+        Queue::assertPushed(SendPushNotification::class, 1);
+
+        $this->deposit([$this->item('2026-11-30')->id])->assertCreated(); // 36 : déjà signalée
+        $this->assertSame(1, $owner->notifications()->where('type', 'box.near_full')->count());
+
+        CollectionBox::sole()->update(['fill' => 39]);
+        $this->deposit([$this->item('2026-11-30')->id, $this->item('2026-11-30')->id])->assertCreated(); // 41 / 40
+        $this->assertSame(1, $owner->notifications()->where('type', 'box.full')->count());
+        $this->assertSame(1, $owner->notifications()->where('type', 'box.near_full')->count());
+        $this->deposit([$this->item('2026-11-30')->id])->assertCreated(); // encore pleine : pas de nouvelle alerte
+        $this->assertSame(1, $owner->notifications()->where('type', 'box.full')->count());
+
+        $this->assertSame($types($owner), $types($boxer));
+        $this->assertSame([], $types($other));
+    }
+
+    public function test_team_is_told_when_the_box_is_emptied(): void
+    {
+        $this->box($this->pharmacy, 3);
+        $owner = $this->member();
+        $boxer = $this->pharmacy->users()->create(['name' => 'Awa', 'phone' => '0500000002', 'rights' => ['box']])->refresh();
+
+        $this->as($boxer)->postJson(self::PRO.'/collect')->assertOk();
+        $this->assertSame(0, $boxer->notifications()->count());
+        $collected = $owner->notifications()->sole();
+        $this->assertSame(['box.collected', 'Box vidée', 'Awa a vidé la box BX-0141 (3 produits).', 'BX-0141', 3], [$collected->type, ...array_values(array_intersect_key($collected->data, array_flip(['title', 'body', 'box', 'items'])))]);
+
+        CollectionBox::sole()->update(['fill' => 1]);
+        $this->as($this->admin)->postJson(self::ADMIN.'/BX-0141/collect')->assertOk();
+        $this->assertSame('RapidPharma a vidé la box BX-0141 (1 produit).', $boxer->notifications()->sole()->data['body']);
+        $this->assertSame(2, $owner->notifications()->count());
     }
 
     // --- Outils

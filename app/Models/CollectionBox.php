@@ -32,6 +32,12 @@ class CollectionBox extends Model
         return $this->fillPercent() >= config('rapidpharma.box.alert');
     }
 
+    /** Plus proposée aux patients (un patient déjà devant peut encore déposer). */
+    public function isFull(): bool
+    {
+        return $this->fill >= $this->capacity;
+    }
+
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);
