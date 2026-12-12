@@ -10,6 +10,7 @@ use App\Http\Controllers\PaymentSimulatorController;
 use App\Http\Controllers\Pharmacy;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PushDeviceController;
+use App\Http\Controllers\Realtime\RealtimeController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,9 @@ Route::prefix('public')->name('public.')->withoutMiddleware('throttle:api')->mid
     Route::get('boxes', [PublicController::class, 'boxes'])->name('boxes');
     Route::post('contact', [ContactMessageController::class, 'store'])->name('contact'); // clé X-Landing-Key
 });
+
+// Temps réel des discussions : où se connecter (docs/api-realtime.md)
+Route::get('realtime', [RealtimeController::class, 'config'])->name('realtime');
 
 // Confirmations de paiement de Jeko, signées. Sans limite d'appels : une confirmation refusée serait perdue.
 Route::post('webhooks/jeko', JekoWebhookController::class)->withoutMiddleware('throttle:api')->name('webhooks.jeko');
@@ -74,6 +78,7 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::post('articles/{id}/share', [Client\ArticleController::class, 'share'])->whereNumber('id')->name('articles.share');
             Route::post('articles/{id}/report', [Client\ArticleController::class, 'report'])->whereNumber('id')->name('articles.report');
             Route::get('conversations', [Client\ConversationController::class, 'index'])->name('conversations');
+            Route::post('realtime/auth', [RealtimeController::class, 'auth'])->name('realtime.auth');
             Route::get('conversations/{id}', [Client\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
             Route::middleware('service:discussions')->group(function () {
                 Route::post('conversations', [Client\ConversationController::class, 'store'])->middleware('throttle:conversations')->name('conversations.store');
@@ -229,6 +234,7 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::middleware('right:chat')->group(function () {
             Route::get('conversations', [Pharmacy\ConversationController::class, 'index'])->name('conversations');
+            Route::post('realtime/auth', [RealtimeController::class, 'auth'])->name('realtime.auth');
             Route::get('conversations/{id}', [Pharmacy\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
             Route::post('conversations/{id}/messages', [Pharmacy\ConversationController::class, 'send'])->whereNumber('id')->name('conversations.send');
             Route::post('conversations/{id}/close', [Pharmacy\ConversationController::class, 'close'])->whereNumber('id')->name('conversations.close');

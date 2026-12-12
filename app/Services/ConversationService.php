@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\ConversationChanged;
 use App\Exceptions\ApiException;
 use App\Models\Article;
 use App\Models\Client;
@@ -60,6 +61,7 @@ class ConversationService
                     $this->inform($conversation, $from); // une seule notification pour plusieurs messages non lus
                 }
                 $conversation->update([$unread => $conversation->$unread + 1, 'last_message_at' => now()]);
+                $this->broadcast($conversation, ConversationChanged::MESSAGE);
             });
         } catch (Throwable $e) {
             if ($path) {
@@ -81,6 +83,7 @@ class ConversationService
             $this->lock($conversation);
             $conversation->messages()->where('from', '!=', $reader)->whereNull('read_at')->update(['read_at' => now()]);
             $conversation->update([$column => 0]);
+            $this->broadcast($conversation, ConversationChanged::READ);
         });
     }
 
@@ -95,6 +98,7 @@ class ConversationService
             $files = $prescriptions->pluck('attachment_path')->all();
             $prescriptions->update(['attachment_path' => null]);
             $by->log('Discussion clôturée', target: "#{$conversation->id}");
+            $this->broadcast($conversation, ConversationChanged::CLOSED);
 
             return $files;
         });
@@ -108,7 +112,18 @@ class ConversationService
             $this->ensure($conversation, 'closed');
             $conversation->update(['status' => 'open', 'closed_at' => null, 'closed_by' => null]);
             $by->log('Discussion rouverte', target: "#{$conversation->id}");
+            $this->broadcast($conversation, ConversationChanged::REOPENED);
         });
+    }
+
+    /**
+     * Prévient en temps réel, une fois la transaction validée. Sans serveur temps réel joignable, l'action réussit
+     * quand même : les applications relisent la discussion toutes les 10 s quand le temps réel est coupé.
+     */
+    private function broadcast(Conversation $conversation, string $reason): void
+    {
+        $id = $conversation->id;
+        DB::afterCommit(fn () => rescue(fn () => event(new ConversationChanged($id, $reason))));
     }
 
     private function lock(Conversation $conversation): void
