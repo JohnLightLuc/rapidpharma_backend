@@ -10,10 +10,11 @@ class ExpireReservations extends Command
 {
     protected $signature = 'reservations:expire';
 
-    protected $description = 'Fait expirer les réservations non retirées et recrédite celles que la pharmacie n\'a pas confirmées';
+    protected $description = 'Fait expirer les réservations non retirées, recrédite celles que la pharmacie n\'a pas confirmées et rappelle le retrait une heure avant';
 
     public function handle(ReservationService $reservations): void
     {
         $reservations->expireOverdue(Reservation::query());
+        $reservations->remindPickups();
     }
 }

@@ -17,7 +17,8 @@ trait Informable
     }
 
     /**
-     * Notification affichée dans l'application, puis envoyée en push une fois la transaction validée.
+     * Notification affichée dans l'application, puis envoyée en push une fois la transaction validée (sauf type sans
+     * push, voir NotificationType::isPushed).
      * $id : pour ne jamais envoyer deux fois la même. Les clés de $data sont décrites sur chaque NotificationType.
      */
     public function inform(NotificationType $type, string $title, string $body, array $data = [], ?string $id = null): void
@@ -28,7 +29,7 @@ trait Informable
         }
         $this->notifications()->create(['id' => $id, 'type' => $type->value, 'data' => compact('title', 'body') + $data]);
 
-        if ($this->pushDevices()->exists()) {
+        if ($type->isPushed() && $this->pushDevices()->exists()) {
             SendPushNotification::dispatch($id)->afterCommit();
         }
     }

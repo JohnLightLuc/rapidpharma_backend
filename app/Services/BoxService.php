@@ -9,6 +9,7 @@ use App\Models\CabinetItem;
 use App\Models\Client;
 use App\Models\CollectionBox;
 use App\Models\PharmacyUser;
+use App\Notifications\NotificationType;
 use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
 
@@ -63,8 +64,11 @@ class BoxService
                 'state' => $item->state(),
                 'expiry_date' => $item->expires_on,
             ]));
+            $wasNearFull = $box->needsEmptying();
+            $wasFull = $box->isFull();
             $box->increment('fill', $items->count());
             $items->each->delete();
+            $this->informDeposit($box, $deposit, $items->count(), $wasNearFull, $wasFull);
 
             return $deposit->load('items')->setRelation('box', $box);
         });
@@ -80,8 +84,32 @@ class BoxService
             }
             $box->collections()->create(['items' => $box->fill, 'collected_by_type' => $by->getMorphClass(), 'collected_by_id' => $by->id, 'collected_at' => now()]);
             $by instanceof Admin ? $by->audit('Box collectée', $box->code, ['items' => $box->fill]) : $by->log('Box collectée', target: $box->code);
+            $items = $box->fill;
             $box->update(['fill' => 0, 'last_collected_at' => now()]);
+            $box->pharmacy->informTeam('box', NotificationType::BoxCollected, 'Box vidée',
+                ($by instanceof Admin ? 'RapidPharma' : $by->name)." a vidé la box {$box->code} ({$items} produit".($items > 1 ? 's' : '').').',
+                ['box' => $box->code, 'items' => $items], except: $by instanceof PharmacyUser ? $by : null);
         });
+    }
+
+    /** Prévient l'équipe du dépôt, et une seule fois quand le dépôt fait passer la box au seuil d'alerte ou pleine. */
+    private function informDeposit(CollectionBox $box, BoxDeposit $deposit, int $count, bool $wasNearFull, bool $wasFull): void
+    {
+        $team = $box->pharmacy;
+        $percent = $box->fillPercent();
+        $data = ['box' => $box->code, 'fill_percent' => $percent];
+
+        $team->informTeam('box', NotificationType::BoxDeposit, 'Nouveau dépôt dans la box',
+            "Un patient a déposé {$count} produit".($count > 1 ? 's' : '').' périmé'.($count > 1 ? 's' : '').". Box remplie à {$percent} %.",
+            $data + ['deposit' => $deposit->id, 'items' => $count]);
+
+        if ($box->isFull() && ! $wasFull) {
+            $team->informTeam('box', NotificationType::BoxFull, 'Box pleine',
+                "La box {$box->code} n'est plus proposée aux patients. Videz-la, puis marquez-la comme vidée.", $data);
+        } elseif ($box->needsEmptying() && ! $wasNearFull) {
+            $team->informTeam('box', NotificationType::BoxNearFull, 'Box presque pleine',
+                "La box {$box->code} est remplie à {$percent} %. Pensez à la vider et à remettre les médicaments à votre grossiste.", $data);
+        }
     }
 
     private function ensureOpen(CollectionBox $box): void

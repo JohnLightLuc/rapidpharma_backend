@@ -58,10 +58,10 @@ class Pharmacy extends Model
         return $this->hasMany(PharmacyUser::class);
     }
 
-    /** Prévient les membres actifs qui ont le droit $right (tous les membres actifs sans droit précisé). */
-    public function informTeam(?string $right, NotificationType $type, string $title, string $body, array $data = []): void
+    /** Prévient les membres actifs qui ont le droit $right (tous les membres actifs sans droit précisé), sauf $except. */
+    public function informTeam(?string $right, NotificationType $type, string $title, string $body, array $data = [], ?PharmacyUser $except = null): void
     {
-        $this->users()->where('active', true)->get()
+        $this->users()->where('active', true)->when($except, fn ($query) => $query->whereKeyNot($except->id))->get()
             ->filter(fn (PharmacyUser $member) => $right === null || $member->hasRight($right))
             ->each(fn (PharmacyUser $member) => $member->inform($type, $title, $body, $data));
     }

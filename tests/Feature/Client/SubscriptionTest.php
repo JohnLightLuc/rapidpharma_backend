@@ -107,8 +107,12 @@ class SubscriptionTest extends TestCase
 
         $this->travelTo('2026-11-12 08:00:00');
         $this->artisan('subscriptions:daily');
+        $this->artisan('subscriptions:daily');
         $this->assertSame(['expired'], $other->subscriptions()->pluck('status')->all());
         $this->assertSame(['expired', 'active'], $this->client->subscriptions()->orderBy('id')->pluck('status')->all());
+        // Fin sans relais : prévenu une fois ; le patient renouvelé ne l'est pas ; le réglage coupe seulement le push.
+        $this->assertSame(['subscription.ending', 'subscription.expired'], $other->notifications()->pluck('type')->sort()->values()->all());
+        $this->assertSame([0, 1], [$this->client->notifications()->count(), $muted->notifications()->where('type', 'subscription.expired')->count()]);
     }
 
     public function test_wallet_shows_balance_and_own_history(): void

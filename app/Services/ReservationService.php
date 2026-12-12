@@ -154,7 +154,25 @@ class ReservationService
             $reservation->client->inform(NotificationType::ReservationExpired, 'Réservation annulée', $confirmed
                 ? 'Délai de retrait dépassé. Les frais de réservation ne sont pas remboursés.'
                 : "{$reservation->pharmacy->name} n'a pas confirmé la mise de côté.".$this->refundText($reservation), $this->link($reservation));
+            $reservation->pharmacy->informTeam('retrait', NotificationType::ReservationExpired, $confirmed ? 'Produits non retirés' : 'Mise de côté expirée', $confirmed
+                ? "Le patient n'est pas venu (code {$reservation->pickup_code}). Vous pouvez remettre les produits en rayon."
+                : "Elle n'a pas été confirmée à temps : la demande du patient est annulée.", ['reservation' => $reservation->id]);
         });
+    }
+
+    /** Rappel au patient une heure avant la fin du délai de retrait, une seule fois par mise de côté. */
+    public function remindPickups(): void
+    {
+        Reservation::with(['client', 'pharmacy', 'search'])->where('status', 'to_pickup')
+            ->whereBetween('expires_at', [now(), now()->addHour()])->lazyById()->each(function (Reservation $reservation) {
+                try {
+                    $reservation->client->inform(NotificationType::ReservationReminder, 'Plus qu\'une heure pour retirer vos produits',
+                        "{$reservation->pharmacy->name} les garde jusqu'à {$reservation->expires_at->format('H:i')}. Code de retrait : {$reservation->pickup_code}.",
+                        $this->link($reservation) + ['expires_at' => $reservation->expires_at->toIso8601String()], "reservation.reminder.{$reservation->id}");
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
     }
 
     public function expireOverdue(Builder $reservations): void

@@ -166,6 +166,26 @@ class ReservationTest extends TestCase
         $this->as($this->client)->getJson(self::API."/reservations/{$id}")->assertJsonPath('data.status', 'expired')->assertJsonPath('data.refunded', false);
         $this->assertSame([150, 'success'], [$this->client->fresh()->wallet, Payment::sole()->status]);
         $this->reserve($this->second)->assertConflict()->assertJsonPath('error', 'already_reserved');
+        $told = $this->first->titulaireAccount->notifications()->where('type', 'reservation.expired')->sole();
+        $this->assertSame(['Produits non retirés', "Le patient n'est pas venu (code ".Reservation::sole()->pickup_code.'). Vous pouvez remettre les produits en rayon.', $id], [$told->data['title'], $told->data['body'], $told->data['reservation']]);
+    }
+
+    public function test_patient_is_reminded_once_an_hour_before_the_pickup_deadline(): void
+    {
+        $id = $this->reserve($this->first)->json('data.id');
+        $this->artisan('reservations:expire');
+        $this->as($this->first)->postJson(self::PRO."/{$id}/confirm");
+        $reminders = fn () => $this->client->notifications()->where('type', 'reservation.reminder');
+
+        $this->travel(2)->hours();
+        $this->artisan('reservations:expire');
+        $this->assertSame(0, $reminders()->count());
+
+        $this->travel(61)->minutes();
+        $this->artisan('reservations:expire');
+        $this->artisan('reservations:expire');
+        $reminder = $reminders()->sole();
+        $this->assertSame([$id, 'RQ-1', 'OFF-0001 les garde jusqu\'à 14:00. Code de retrait : '.Reservation::sole()->pickup_code.'.'], [$reminder->data['reservation'], $reminder->data['search'], $reminder->data['body']]);
     }
 
     public function test_never_confirmed_reservations_are_refunded_by_the_scheduled_task(): void
@@ -179,6 +199,8 @@ class ReservationTest extends TestCase
         $this->artisan('reservations:expire');
         $this->assertSame(['expired', 'expired'], Reservation::pluck('status')->all());
         $this->assertSame([250, 4], [$this->client->fresh()->wallet, $this->client->walletTransactions()->count()]);
+        $this->assertSame(['Mise de côté expirée', 'Mise de côté expirée'], $this->first->titulaireAccount->notifications()->where('type', 'reservation.expired')->get()->pluck('data.title')->all());
+        $this->assertSame(0, $this->client->notifications()->where('type', 'reservation.reminder')->count());
         $this->reserve($this->second)->assertCreated();
     }
 
@@ -204,6 +226,9 @@ class ReservationTest extends TestCase
         $review()->assertCreated()->assertJsonPath('data.rating', 5);
         $review()->assertConflict()->assertJsonPath('error', 'already_reviewed');
         $this->as($this->first)->getJson(self::PRO."/{$id}")->assertJsonPath('data.review.comment', 'Merci');
+        $told = $this->first->titulaireAccount->notifications()->where('type', 'review.new')->sole();
+        $this->assertSame(['Nouvel avis patient', '★★★★★ « Merci »', $id, 5], [$told->data['title'], $told->data['body'], $told->data['reservation'], $told->data['rating']]);
+        $this->assertSame(0, $this->second->titulaireAccount->notifications()->count());
         $this->as($this->client)->getJson(self::API.'/searches/RQ-1')->assertJsonPath('data.review.rating', 5);
     }
 

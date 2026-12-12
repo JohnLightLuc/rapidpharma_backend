@@ -49,7 +49,8 @@ Bases : `/api/v1/client` et `/api/v1/pharmacy`, mêmes appels. Pour une pharmaci
 | `reservation.confirmed` | Patient | La mise de côté | `reservation`, `search`, `expires_at` |
 | `reservation.refused` | Patient | La mise de côté | `reservation`, `search` |
 | `reservation.picked` | Patient | La mise de côté (avis) | `reservation`, `search` |
-| `reservation.expired` | Patient | La mise de côté | `reservation`, `search` |
+| `reservation.expired` | Patient ; membres avec le droit `retrait` | La mise de côté | `reservation`, `search` (patient) |
+| `reservation.reminder` | Patient, une heure avant la fin du délai de retrait | La mise de côté | `reservation`, `search`, `expires_at` |
 | `wallet.credit` | Patient | Porte-monnaie | `amount` |
 | `wallet.recharged` | Patient | Porte-monnaie | `payment`, `amount` |
 | `wallet.recharge_failed` | Patient | Porte-monnaie | `payment` |
@@ -57,6 +58,7 @@ Bases : `/api/v1/client` et `/api/v1/pharmacy`, mêmes appels. Pour une pharmaci
 | `health.appointment` | Patient | Santé, rendez-vous | `appointment` |
 | `health.expiry` | Patient | Santé, boîte | `cabinet_item` |
 | `subscription.ending` | Patient | Abonnement | `subscription` |
+| `subscription.expired` | Patient, sans abonnement qui prend le relais | Abonnement | `subscription` |
 | `data.export_ready` | Patient | Mes données | `export` |
 | `data.export_failed` | Patient | Mes données | `export` |
 | `request.new` | Membres avec le droit `reply` | La requête | `request` (identifiant de `GET requests/{id}`), `search` |
@@ -64,10 +66,18 @@ Bases : `/api/v1/client` et `/api/v1/pharmacy`, mêmes appels. Pour une pharmaci
 | `pharmacy.application` | Titulaire | Suivi du dossier | `decision` : `approve`, `more`, `reject` |
 | `pharmacy.status` | Titulaire | Accueil | `status` |
 | `garde.planned` | Titulaire | Calendrier de garde | `starts_at` (liste) |
+| `garde.removed` | Titulaire, garde retirée d'un planning publié | Calendrier de garde | `starts_at` (liste) |
+| `review.new` | Membres avec le droit `retrait` | La mise de côté (avis) | `reservation`, `rating` |
 | `article.published` | Membres avec le droit `art` | L'article | `article` |
 | `article.removed` | Membres avec le droit `art` | L'article | `article` |
+| `box.deposit` | Membres avec le droit `box` (liste seulement, sans push) | La box | `box` (code), `deposit`, `items`, `fill_percent` |
+| `box.near_full` | Membres avec le droit `box`, une fois quand le seuil d'alerte (85 %) est atteint | La box | `box`, `fill_percent` |
+| `box.full` | Membres avec le droit `box`, quand la box n'est plus proposée aux patients | La box | `box`, `fill_percent` |
+| `box.collected` | Les autres membres avec le droit `box` (vidée par un collègue ou par RapidPharma) | La box | `box`, `items` |
 | `conversation.message` | Patient ; membres avec le droit `chat` | La discussion | `conversation` |
 | `ticket.reply`, `ticket.recredit`, `ticket.closed` | Le demandeur ; toute l'équipe d'une pharmacie | Notifications | `ticket` |
+
+Un type sans push (`box.deposit`) n'apparaît que dans `GET notifications`.
 
 Un type inconnu de l'application ouvre la liste des notifications : un nouveau type peut être ajouté sans casser les
 versions déjà installées.
