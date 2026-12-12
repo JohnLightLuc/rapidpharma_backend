@@ -62,10 +62,11 @@ class GardePlanningService
             throw new ApiException(422, 'pharmacy_not_active', 'Seules les pharmacies actives peuvent être de garde.', ['pharmacies' => $missing]);
         }
 
-        $added = DB::transaction(function () use ($admin, $month, $weeks, $starts, $pharmacies) {
+        [$added, $removed] = DB::transaction(function () use ($admin, $month, $weeks, $starts, $pharmacies) {
             $planning = GardePlanning::firstOrCreate(['month' => $month]);
             $planning = GardePlanning::whereKey($planning->id)->lockForUpdate()->first();
             $added = collect();
+            $removed = collect();
 
             foreach ($weeks as $date => $list) {
                 $start = $starts[$date];
@@ -77,17 +78,20 @@ class GardePlanningService
                 if ($planning->status === 'published' && $start->isPast()) {
                     throw new ApiException(409, 'week_started', 'Cette semaine de garde a commencé : elle ne peut plus être modifiée.', ['week' => $date]);
                 }
-                $planning->shifts()->where('starts_at', $start)->whereNotIn('pharmacy_id', $wanted)->delete();
+                $dropped = $planning->shifts()->where('starts_at', $start)->whereNotIn('pharmacy_id', $wanted)->get();
+                $removed->push(...$dropped);
+                $planning->shifts()->whereKey($dropped->modelKeys())->delete();
                 foreach ($wanted->diff($current) as $id) {
                     $added->push($planning->shifts()->create(['pharmacy_id' => $id, 'starts_at' => $start, 'ends_at' => $start->copy()->addWeek()]));
                 }
             }
             $admin->audit($planning->status === 'published' ? 'Garde modifiée' : 'Garde enregistrée', $month);
 
-            return $planning->status === 'published' ? $added : collect();
+            return $planning->status === 'published' ? [$added, $removed] : [collect(), collect()];
         });
 
         $this->inform($added);
+        $this->informRemoved($removed);
     }
 
     public function publish(Admin $admin, string $month): void
@@ -107,6 +111,20 @@ class GardePlanningService
         });
 
         $this->inform($shifts);
+    }
+
+    /** Prévient chaque pharmacie des gardes qu'on lui retire d'un planning publié (une notification par pharmacie). */
+    private function informRemoved(Collection $shifts): void
+    {
+        $shifts->groupBy('pharmacy_id')->each(function (Collection $list, $pharmacyId) {
+            $dates = $list->sortBy('starts_at')->map(fn (GardeShift $s) => $s->starts_at->locale('fr')->isoFormat('D MMMM'))->implode(', ');
+            Pharmacy::find($pharmacyId)?->titulaireAccount?->inform(
+                NotificationType::GardeRemoved,
+                'Garde annulée',
+                "Votre pharmacie n'est plus de garde la semaine du samedi {$dates}.",
+                ['starts_at' => $list->pluck('starts_at')->map->toIso8601String()->values()->all()],
+            );
+        });
     }
 
     /** Prévient chaque pharmacie de ses gardes (une notification par pharmacie). */

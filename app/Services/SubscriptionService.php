@@ -59,7 +59,13 @@ class SubscriptionService
     /** Chaque jour : clôt les abonnements finis et prévient avant l'échéance, une seule fois. */
     public function daily(): void
     {
-        Subscription::where('status', 'active')->whereDate('ends_at', '<', today())->update(['status' => 'expired']);
+        Subscription::with('client')->where('status', 'active')->whereDate('ends_at', '<', today())->lazyById()->each(function (Subscription $subscription) {
+            try {
+                $this->expire($subscription);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
 
         $days = (int) config('rapidpharma.subscription_notice_days');
         Subscription::with('client')->where('status', 'active')->whereDate('starts_at', '<=', today())->whereDate('ends_at', '<=', today()->addDays($days))
@@ -71,6 +77,21 @@ class SubscriptionService
                     report($e); // les autres patients doivent être prévenus quand même
                 }
             });
+    }
+
+    /** Abonnement fini : le patient est prévenu, sauf s'il a déjà un abonnement qui prend le relais. */
+    private function expire(Subscription $subscription): void
+    {
+        DB::transaction(function () use ($subscription) {
+            if (! Subscription::whereKey($subscription->id)->where('status', 'active')->update(['status' => 'expired'])) {
+                return;
+            }
+            $client = $subscription->client;
+            if ($client->status !== 'active' || $client->anonymized_at || $client->subscriptions()->where('status', 'active')->whereDate('ends_at', '>=', today())->exists()) {
+                return;
+            }
+            $client->inform(NotificationType::SubscriptionExpired, 'Votre abonnement est terminé', 'Renouvelez-le pour retrouver vos recherches illimitées.', ['subscription' => $subscription->id], "subscription.expired.{$subscription->id}");
+        });
     }
 
     private function remind(Subscription $subscription): void
