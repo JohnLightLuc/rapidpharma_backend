@@ -218,14 +218,14 @@ class AuthTest extends TestCase
         $admin = Admin::create(['name' => 'Awa', 'email' => 'awa@example.test', 'role' => 'support', 'status' => 'active']);
         $adminTarget = OtpTarget::admin($admin, '0700000009'); // par numéro, pour lire le code dans le faux SMS
 
-        $this->assertNotSame('123456', $sent($adminTarget)); // back office : en local seulement
-        $this->app['env'] = 'local';
-        $this->assertSame('123456', $sent($adminTarget));
+        $this->app['env'] = 'staging';
+        $this->assertSame('123456', $sent($adminTarget)); // back office aussi, hors production
         config(['rapidpharma.otp.test_code' => '12']);
         $this->assertNotSame('12', $sent($patient));
         config(['rapidpharma.otp.test_code' => '123456']);
         $this->app['env'] = 'production';
         $this->assertNotSame('123456', $sent($patient));
+        $this->assertNotSame('123456', $sent($adminTarget));
     }
 
     public function test_production_refuses_to_log_codes(): void
