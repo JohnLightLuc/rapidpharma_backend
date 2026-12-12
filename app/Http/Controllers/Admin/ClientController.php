@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Search;
 use App\Models\Ticket;
 use App\Models\WalletTransaction;
+use App\Notifications\NotificationType;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -105,7 +106,7 @@ class ClientController extends Controller
             $wallet->credit($client, $data['amount'], 'recredit', $data['reason'], $request->user());
             $request->user()->audit('Crédit porte-monnaie', $client->public_id, $data);
         });
-        $client->inform('wallet.credit', 'Porte-monnaie crédité', "{$data['amount']} FCFA ont été ajoutés à votre porte-monnaie par RapidPharma.", ['amount' => $data['amount']]);
+        $client->inform(NotificationType::WalletCredit, 'Porte-monnaie crédité', "{$data['amount']} FCFA ont été ajoutés à votre porte-monnaie par RapidPharma.", ['amount' => $data['amount']]);
 
         return $this->show($client->refresh());
     }

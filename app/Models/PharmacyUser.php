@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Http\Resources\PharmacyUserResource;
 use App\Models\Concerns\Informable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -30,11 +29,6 @@ class PharmacyUser extends Authenticatable
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function pushDevices(): MorphMany
-    {
-        return $this->morphMany(PushDevice::class, 'owner');
     }
 
     /** Ouvre l'accès sur un appareil (web ou mobile) ; même contenu après une connexion et une inscription. */

@@ -13,6 +13,8 @@ class PushDevice extends Model
     {
         return [
             'last_seen_at' => 'datetime',
+            'sound' => 'boolean',
+            'vibration' => 'boolean',
         ];
     }
 

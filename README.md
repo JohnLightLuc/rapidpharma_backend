@@ -17,7 +17,7 @@ php artisan migrate --seed
 PHP_INI_SCAN_DIR=:$PWD/php php artisan serve --port=8002   # php/uploads.ini autorise les pièces de 5 Mo
 ```
 
-Dans un second terminal, `php artisan schedule:work` lance les tâches planifiées (clôture des recherches, expiration des réservations, recrédits, exports de données).
+Dans un second terminal, `php artisan schedule:work` lance les tâches planifiées (clôture des recherches, expiration des réservations, recrédits, exports de données). Dans un troisième, `php artisan queue:work` envoie les notifications push.
 
 Vérification : `curl http://localhost:8002/api/v1/status`
 
@@ -52,6 +52,7 @@ vendor/bin/pint
 - [API · Mes données du patient](docs/api-donnees.md)
 - [API · Box de collecte](docs/api-box.md)
 - [API · Support](docs/api-support.md)
+- [API · Notifications et push](docs/api-notifications.md)
 - [API · Conseils en ligne](docs/api-conseils.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)
 - [API · Back office : tableau de bord, pharmacies, gardes, patients, recherches, organismes, paramètres, santé et finances](docs/api-back-office.md)

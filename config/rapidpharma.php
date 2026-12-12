@@ -87,4 +87,11 @@ return [
     // log : le SMS est écrit dans storage/logs (refusé en production).
     'sms' => ['driver' => env('SMS_DRIVER', 'log')],
 
+    // Notifications push. fcm : Firebase Cloud Messaging avec le compte de service du projet (JSON, base64 ou chemin) ;
+    // log : écrites dans les logs. Les deux applications utilisent le même projet Firebase.
+    'push' => [
+        'driver' => env('PUSH_DRIVER', 'log'),
+        'firebase_credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

@@ -32,7 +32,7 @@ Base : `/api/v1/client`.
 | `POST searches/{ref}/stop` | `reason` : `satisfait`, `non_satisfait`, `erreur` |
 | `POST searches/{ref}/relaunch` | `radius_km` (facultatif), si `can_relaunch` vaut `true` |
 | `POST searches/{ref}/feedback` | `found` : « Avez-vous trouvé vos produits ? » |
-| `GET notifications` | `type` : `search.code`, `search.answered`, `search.no_answer` |
+| `GET notifications` | `type` : `search.code`, `search.answered`, `search.no_answer`. Push et autres types : [notifications](api-notifications.md) |
 | `POST notifications/read` | `id`, ou rien pour tout marquer comme lu |
 
 `codes/check` et `POST searches` sont limités ensemble à 10 appels par minute.

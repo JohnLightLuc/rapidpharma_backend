@@ -8,6 +8,7 @@ use App\Models\PharmacyUser;
 use App\Models\Reservation;
 use App\Models\Search;
 use App\Models\SearchResponse;
+use App\Notifications\NotificationType;
 use App\Support\ReservationSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,7 @@ class ReservationService
 
             $pharmacyFee = (int) round($fee * $share / 100);
 
-            return $search->reservations()->create([
+            $reservation = $search->reservations()->create([
                 'search_response_id' => $response->id,
                 'pharmacy_id' => $response->pharmacy_id,
                 'client_id' => $client->id,
@@ -56,6 +57,11 @@ class ReservationService
                 'paid_at' => now(),
                 'expires_at' => now()->addHours($hours),
             ])->refresh();
+            $response->pharmacy->informTeam('retrait', NotificationType::ReservationNew, 'Mise de côté à confirmer',
+                'Un patient a réservé ses produits. Confirmez-la au plus vite : elle expire à '.$reservation->expires_at->timezone(config('app.timezone'))->format('H:i').'.',
+                ['reservation' => $reservation->id]);
+
+            return $reservation;
         });
 
         try {
@@ -89,7 +95,7 @@ class ReservationService
         $this->change($reservation, 'to_confirm', function () use ($member, $reservation) {
             $reservation->update(['status' => 'to_pickup', 'confirmed_at' => now()]);
             $member->log('Mise de côté confirmée', target: $reservation->pickup_code);
-            $reservation->client->inform('reservation.confirmed', 'Produits mis de côté', "{$member->pharmacy->name} garde vos produits. Code de retrait : {$reservation->pickup_code}.", $this->link($reservation) + ['expires_at' => $reservation->expires_at->toIso8601String()]);
+            $reservation->client->inform(NotificationType::ReservationConfirmed, 'Produits mis de côté', "{$member->pharmacy->name} garde vos produits. Code de retrait : {$reservation->pickup_code}.", $this->link($reservation) + ['expires_at' => $reservation->expires_at->toIso8601String()]);
         });
     }
 
@@ -100,7 +106,7 @@ class ReservationService
             $reservation->update(['status' => 'refused', 'refused_at' => now(), 'refusal_reason' => $reason]);
             $member->log('Mise de côté refusée', target: $reservation->pickup_code);
             $this->refund($reservation);
-            $reservation->client->inform('reservation.refused', 'Réservation refusée', "{$member->pharmacy->name} : {$reason}".$this->refundText($reservation), $this->link($reservation));
+            $reservation->client->inform(NotificationType::ReservationRefused, 'Réservation refusée', "{$member->pharmacy->name} : {$reason}".$this->refundText($reservation), $this->link($reservation));
         });
     }
 
@@ -122,7 +128,7 @@ class ReservationService
         $this->change($reservation, 'to_pickup', function () use ($member, $reservation, $counterPayment) {
             $reservation->update(['status' => 'picked', 'picked_at' => now(), 'picked_by' => $member->id, 'counter_payment' => $counterPayment, 'prescription_checked' => true]);
             $member->log('Retrait validé', target: $reservation->pickup_code);
-            $reservation->client->inform('reservation.picked', 'Produits retirés', "Donnez votre avis sur {$member->pharmacy->name}.", $this->link($reservation));
+            $reservation->client->inform(NotificationType::ReservationPicked, 'Produits retirés', "Donnez votre avis sur {$member->pharmacy->name}.", $this->link($reservation));
         });
 
         return $reservation;
@@ -145,7 +151,7 @@ class ReservationService
             if (! $confirmed) {
                 $this->refund($reservation);
             }
-            $reservation->client->inform('reservation.expired', 'Réservation annulée', $confirmed
+            $reservation->client->inform(NotificationType::ReservationExpired, 'Réservation annulée', $confirmed
                 ? 'Délai de retrait dépassé. Les frais de réservation ne sont pas remboursés.'
                 : "{$reservation->pharmacy->name} n'a pas confirmé la mise de côté.".$this->refundText($reservation), $this->link($reservation));
         });

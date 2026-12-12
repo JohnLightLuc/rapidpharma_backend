@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Admin;
 use App\Models\Pharmacy;
+use App\Notifications\NotificationType;
 use App\Sms\SmsSender;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -39,6 +40,13 @@ class PharmacyReviewService
             ]);
             $admin->audit(['approve' => 'Dossier validé', 'more' => 'Complément demandé', 'reject' => 'Dossier refusé'][$decision], $pharmacy->code, array_filter(['reason' => $reason]));
         });
+
+        [$title, $body] = [
+            'approve' => ['Pharmacie validée', 'Votre pharmacie peut recevoir les requêtes des patients.'],
+            'more' => ['Complément demandé', "Votre dossier {$pharmacy->code} est à compléter."],
+            'reject' => ['Dossier refusé', "Votre dossier {$pharmacy->code} n'a pas été accepté. Le motif est dans votre espace."],
+        ][$decision];
+        $pharmacy->titulaireAccount?->inform(NotificationType::PharmacyApplication, $title, $body, ['decision' => $decision]);
 
         return $this->notify($pharmacy, $decision);
     }

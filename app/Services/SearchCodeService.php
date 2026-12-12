@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\Client;
 use App\Models\PharmacyUser;
 use App\Models\SearchCode;
+use App\Notifications\NotificationType;
 use App\Support\Phone;
 use App\Support\SearchSettings;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class SearchCodeService
                 'expires_at' => now()->addHours((int) SearchSettings::get('code_validity_hours')),
             ])->refresh();
             $member->log($client ? 'Code envoyé par notification' : 'Code remis au comptoir', target: $client ? "{$code->code} → {$client->public_id}" : $code->code);
-            $client?->inform('search.code', 'Votre code de recherche', "{$member->pharmacy->name} vous a remis le code {$code->code}.", ['code' => $code->code, 'expires_at' => $code->expires_at->toIso8601String()]);
+            $client?->inform(NotificationType::SearchCode, 'Votre code de recherche', "{$member->pharmacy->name} vous a remis le code {$code->code}.", ['code' => $code->code, 'expires_at' => $code->expires_at->toIso8601String()]);
 
             return $code;
         });

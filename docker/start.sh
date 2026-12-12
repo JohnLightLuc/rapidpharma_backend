@@ -20,6 +20,9 @@ php_www artisan optimize
 # Tâches planifiées, chaque minute
 (while true; do php_www artisan schedule:work || true; sleep 5; done) &
 
+# File d'attente : notifications push. Relancée toutes les heures pour reprendre le code déployé et libérer la mémoire.
+(while true; do php_www artisan queue:work --sleep=1 --tries=1 --max-time=3600 || true; sleep 5; done) &
+
 php-fpm -F &
 nginx -g "daemon off;" &
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Notifications\NotificationType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,6 +56,14 @@ class Pharmacy extends Model
     public function users(): HasMany
     {
         return $this->hasMany(PharmacyUser::class);
+    }
+
+    /** Prévient les membres actifs qui ont le droit $right (tous les membres actifs sans droit précisé). */
+    public function informTeam(?string $right, NotificationType $type, string $title, string $body, array $data = []): void
+    {
+        $this->users()->where('active', true)->get()
+            ->filter(fn (PharmacyUser $member) => $right === null || $member->hasRight($right))
+            ->each(fn (PharmacyUser $member) => $member->inform($type, $title, $body, $data));
     }
 
     public function tickets(): MorphMany

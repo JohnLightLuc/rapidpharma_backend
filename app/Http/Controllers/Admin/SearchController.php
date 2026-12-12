@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Search;
 use App\Models\SearchDispatch;
 use App\Models\SearchResponse;
+use App\Notifications\NotificationType;
 use App\Services\SearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class SearchController extends Controller
     {
         $this->searches->close($search->loadMissing('client', 'code'));
         DB::transaction(fn () => $this->searches->recreditByAdmin($search, $request->user()));
-        $search->client->inform('search.recredited', 'Recherche recréditée', "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie.", ['search' => $search->ref]);
+        $search->client->inform(NotificationType::SearchRecredited, 'Recherche recréditée', "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie.", ['search' => $search->ref]);
 
         return $this->show($search->refresh());
     }

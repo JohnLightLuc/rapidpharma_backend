@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Client;
 use App\Models\Payment;
+use App\Notifications\NotificationType;
 use App\Payments\PaymentGateway;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +96,7 @@ class RechargeService
 
                 return;
             }
-            $client->inform('wallet.recharged', 'Porte-monnaie rechargé', number_format($payment->amount, 0, ',', ' ').' FCFA ont été ajoutés à votre porte-monnaie.', ['payment' => $payment->ref, 'amount' => $payment->amount]);
+            $client->inform(NotificationType::WalletRecharged, 'Porte-monnaie rechargé', number_format($payment->amount, 0, ',', ' ').' FCFA ont été ajoutés à votre porte-monnaie.', ['payment' => $payment->ref, 'amount' => $payment->amount]);
         }, 3);
     }
 
@@ -104,7 +105,7 @@ class RechargeService
         $changed = Payment::whereKey($payment->id)->where('status', 'pending')->update(['status' => 'failed', 'failure_reason' => $reason]);
         $client = $payment->client()->first();
         if ($changed && $notify && ! $client->anonymized_at) {
-            $client->inform('wallet.recharge_failed', 'Recharge non aboutie', "Votre recharge de {$payment->amount} FCFA n'a pas abouti. Vous pouvez réessayer.", ['payment' => $payment->ref]);
+            $client->inform(NotificationType::WalletRechargeFailed, 'Recharge non aboutie', "Votre recharge de {$payment->amount} FCFA n'a pas abouti. Vous pouvez réessayer.", ['payment' => $payment->ref]);
         }
     }
 
