@@ -83,9 +83,12 @@ erDiagram
     admins ||--o{ audit_logs : journal
     admins ||--o{ tickets : traite
     tickets ||--o{ ticket_messages : contient
+    admins ||--o{ contact_messages : traite
 ```
 
 Le demandeur d'un ticket est un patient ou une pharmacie (`origin`, `requester_id`).
+
+`contact_messages` (validée le 12 décembre 2026) : messages du formulaire de la landing page, laissés par des visiteurs sans compte. Référence `CT-2612-04821`, nom, contact (téléphone ou e-mail), profil (`patient`, `pharmacie`, `partenaire`, `autre`), message, administrateur chargé, note interne, date de traitement.
 
 Autres tables : `products` (suggestions de la recherche par nom), `settings` (tarifs et paramètres), `notifications`.
 
@@ -122,4 +125,5 @@ Autres tables : `products` (suggestions de la recherche par nom), `settings` (ta
 | `reservations` | `to_confirm` → `to_pickup` → `picked` ; ou `refused`, `expired` |
 | `payments` | `pending` → `success` → `refunded` ; ou `failed` |
 | `articles` | `draft` → `review` → `published` ; ou `reported`, `removed` |
+| `contact_messages` | `new` → `in_progress` → `done` |
 | `pharmacies` | `pending` → `active` ; ou `more`, `rejected`, `inactive`, `suspended`, `removed` |

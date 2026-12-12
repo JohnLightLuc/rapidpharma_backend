@@ -78,6 +78,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Essais de codes de recherche par un patient, et recherches de patients par une pharmacie.
+        // Données publiques : la landing page les met en cache, mais tous ses visiteurs partagent son adresse IP.
+        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(120)->by('public:'.$request->ip()));
         RateLimiter::for('search-code', fn (Request $request) => Limit::perMinute(10)->by('client:'.$request->user()->getKey()));
         RateLimiter::for('client-lookup', fn (Request $request) => Limit::perHour(60)->by('pharmacy:'.$request->user()->pharmacy_id));
 

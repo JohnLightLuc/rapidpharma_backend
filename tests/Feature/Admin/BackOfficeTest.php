@@ -44,7 +44,7 @@ class BackOfficeTest extends TestCase
 
         $data = $this->getJson(self::URL.'/dashboard')->assertOk()->json('data');
         $this->assertSame(['searches_today' => 2, 'answer_rate_7d' => 50, 'reservations_today' => 0, 'active_pharmacies' => 1, 'clients' => 1], $data['figures']);
-        $this->assertSame(['applications' => 1, 'tickets' => 1, 'boxes' => 0, 'searches' => 1, 'pharmacies' => 0], collect($data['alerts'])->pluck('count', 'key')->all());
+        $this->assertSame(['applications' => 1, 'tickets' => 1, 'contact_messages' => 0, 'boxes' => 0, 'searches' => 1, 'pharmacies' => 0], collect($data['alerts'])->pluck('count', 'key')->all());
         $this->assertSame('Aya Kouassi', $data['latest_searches'][0]['client']);
 
         $this->admin('fin');

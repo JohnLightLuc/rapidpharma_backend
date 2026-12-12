@@ -39,3 +39,17 @@ Base : `/api/v1/admin`. Module `tickets`.
 - Une réponse publique passe le ticket en `waiting` et prévient le demandeur.
 - Un ticket ne s'assigne qu'à un administrateur actif qui peut modifier les tickets ; sinon 422 `not_assignable`.
 - **Recrédit** : une recherche payée sans aucune réponse est recréditée automatiquement. Le support peut recréditer, une seule fois, une recherche payée et terminée dont toutes les réponses sont négatives.
+
+## Messages du site (landing page)
+
+Les visiteurs sans compte écrivent depuis le formulaire de la landing page. La landing dépose le message avec `POST /api/v1/public/contact` (voir [données publiques](api-public.md)), puis il se traite dans le back office, avec les droits du module `tickets`. La réponse se fait par téléphone ou par e-mail, hors de l'application.
+
+| Appel | Corps |
+|---|---|
+| `GET contact-messages` | `status` (`new`, `in_progress`, `done`), `profile`, `mine`, `q`. Sans `status` : les messages non traités, les plus anciens d'abord. `counts` à côté de `data` |
+| `GET contact-messages/options` | Statuts, profils et administrateurs assignables |
+| `GET contact-messages/{ref}` | Message complet et note interne |
+| `POST contact-messages/{ref}/take` | S'assigner le message ; un message nouveau passe `in_progress` |
+| `PATCH contact-messages/{ref}` | `status`, `assigned_to` (ou `null`), `note`. `done` date le traitement ; un autre statut retire la date |
+
+Chaque modification est inscrite au journal (« Message du site modifié »). Le tableau de bord compte les messages nouveaux (`contact_messages`).

@@ -29,6 +29,17 @@ return [
         'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees', 'discussions']],
         'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'discussions', 'rappels', 'boite_pharmacie', 'rendez_vous']],
     ],
+    // Clé partagée avec la landing page pour déposer les messages de contact (POST public/contact). SECRET.
+    'landing_key' => env('LANDING_API_KEY'),
+
+    // Libellés des services d'un abonnement (landing page, application).
+    'plan_services' => [
+        'recherches_illimitees' => 'Recherches illimitées',
+        'discussions' => 'Discussion avec un pharmacien',
+        'rappels' => 'Rappels de médication',
+        'boite_pharmacie' => 'Boîte à pharmacie et box de collecte',
+        'rendez_vous' => 'Rendez-vous médicaux',
+    ],
     'subscription_notice_days' => 7, // rappel avant l'échéance ; le renouvellement est possible à partir de ce jour
 
     // Espace santé : natures de produit et unités de dosage proposées.

@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\JekoWebhookController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganismeController;
 use App\Http\Controllers\PaymentSimulatorController;
 use App\Http\Controllers\Pharmacy;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +23,14 @@ Route::get('organismes', [OrganismeController::class, 'index'])->middleware('aut
 
 // Article partagé, lu sans compte (landing page)
 Route::get('articles/{id}', [Client\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
+
+// Données publiques, sans compte (landing page)
+Route::prefix('public')->name('public.')->withoutMiddleware('throttle:api')->middleware('throttle:public')->group(function () {
+    Route::get('pricing', [PublicController::class, 'pricing'])->name('pricing');
+    Route::get('garde', [PublicController::class, 'garde'])->name('garde');
+    Route::get('boxes', [PublicController::class, 'boxes'])->name('boxes');
+    Route::post('contact', [ContactMessageController::class, 'store'])->name('contact'); // clé X-Landing-Key
+});
 
 // Confirmations de paiement de Jeko, signées. Sans limite d'appels : une confirmation refusée serait perdue.
 Route::post('webhooks/jeko', JekoWebhookController::class)->withoutMiddleware('throttle:api')->name('webhooks.jeko');
@@ -354,6 +364,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('tickets/{ticket:ref}/recredit', [Admin\TicketController::class, 'recredit'])->name('tickets.recredit');
             Route::post('tickets/{ticket:ref}/close', [Admin\TicketController::class, 'close'])->name('tickets.close');
             Route::post('tickets/{ticket:ref}/reopen', [Admin\TicketController::class, 'reopen'])->name('tickets.reopen');
+        });
+
+        // Messages du site (landing page), traités par le support
+        Route::middleware('admin:tickets')->group(function () {
+            Route::get('contact-messages', [Admin\ContactMessageController::class, 'index'])->name('contact-messages');
+            Route::get('contact-messages/options', [Admin\ContactMessageController::class, 'options'])->name('contact-messages.options');
+            Route::get('contact-messages/{message}', [Admin\ContactMessageController::class, 'show'])->name('contact-messages.show');
+        });
+        Route::middleware('admin:tickets,w')->group(function () {
+            Route::patch('contact-messages/{message}', [Admin\ContactMessageController::class, 'update'])->name('contact-messages.update');
+            Route::post('contact-messages/{message}/take', [Admin\ContactMessageController::class, 'take'])->name('contact-messages.take');
         });
 
         // Administrateurs et journal
