@@ -16,6 +16,8 @@ final readonly class PushMessage
         public string $title,
         public string $body,
         public array $data = [],
+        public bool $sound = true,
+        public bool $vibration = true,
     ) {}
 
     /** Charge utile `data` : type, identifiant de la notification (à marquer comme lue) et clés du type. */

@@ -74,6 +74,6 @@ class SendPushNotification implements ShouldQueue
             ->map(fn ($value) => is_scalar($value) ? (is_bool($value) ? ($value ? '1' : '0') : (string) $value) : json_encode($value))
             ->all();
 
-        return new PushMessage($device->token, $device->platform, $type, $notification->id, (string) $title, (string) $body, $data);
+        return new PushMessage($device->token, $device->platform, $type, $notification->id, (string) $title, (string) $body, $data, $device->sound, $device->vibration);
     }
 }

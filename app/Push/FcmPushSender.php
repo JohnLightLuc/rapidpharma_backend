@@ -15,8 +15,16 @@ class FcmPushSender implements PushSender
 {
     private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 
-    /** Canal Android créé par les deux applications. */
-    private const ANDROID_CHANNEL = 'pushnotification';
+    /**
+     * Canaux Android créés par les applications, selon le son et la vibration choisis (PushAlerts dans rp_push).
+     * Sur Android 8 et plus, c'est le canal, pas le message, qui fait sonner ou vibrer.
+     */
+    private const ANDROID_CHANNELS = [
+        'sound+vibration' => 'pushnotification',
+        'sound' => 'rp_sound',
+        'vibration' => 'rp_vibration',
+        'silent' => 'rp_silent',
+    ];
 
     /** Son RapidPharma : res/raw/alert.mp3 sur Android, Runner/alert.caf sur iOS. */
     private const ANDROID_SOUND = 'alert';
@@ -72,18 +80,33 @@ class FcmPushSender implements PushSender
             'data' => $message->payload(),
             'android' => [
                 'priority' => 'high',
-                'notification' => [
-                    'channel_id' => self::ANDROID_CHANNEL,
-                    'sound' => self::ANDROID_SOUND,
+                'notification' => array_filter([
+                    'channel_id' => self::androidChannel($message->sound, $message->vibration),
+                    'sound' => $message->sound ? self::ANDROID_SOUND : null,
+                    'default_vibrate_timings' => $message->vibration ?: null, // Android 7 et moins, sans canal
                     'tag' => $message->notificationId,
-                ],
+                ]),
             ],
-            // Requêtes et mises de côté : affichées même en mode concentration, la pharmacie a peu de temps pour répondre.
+            // iOS : la vibration suit le son et les réglages du téléphone. Requêtes et mises de côté passent le mode
+            // concentration : la pharmacie a peu de temps pour répondre.
             'apns' => [
                 'headers' => ['apns-priority' => '10'],
-                'payload' => ['aps' => ['sound' => self::IOS_SOUND] + ($urgent ? ['interruption-level' => 'time-sensitive'] : [])],
+                'payload' => ['aps' => (object) array_filter([
+                    'sound' => $message->sound ? self::IOS_SOUND : null,
+                    'interruption-level' => $urgent ? 'time-sensitive' : null,
+                ])],
             ],
         ];
+    }
+
+    public static function androidChannel(bool $sound, bool $vibration): string
+    {
+        return self::ANDROID_CHANNELS[match (true) {
+            $sound && $vibration => 'sound+vibration',
+            $sound => 'sound',
+            $vibration => 'vibration',
+            default => 'silent',
+        }];
     }
 
     /** UNREGISTERED : application désinstallée. INVALID_ARGUMENT sur le jeton : jeton mal formé ou d'un autre projet. */

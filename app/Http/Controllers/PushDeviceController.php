@@ -13,12 +13,17 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class PushDeviceController extends Controller
 {
-    /** Enregistre le jeton Firebase de l'appareil, à chaque ouverture de l'application et quand Firebase le renouvelle. */
+    /**
+     * Enregistre le jeton Firebase de l'appareil, à chaque ouverture de l'application et quand Firebase le renouvelle.
+     * `sound` et `vibration` (par défaut : oui) : réglages de l'application, appliqués à chaque push.
+     */
     public function store(Request $request): Response
     {
         $data = $request->validate([
             'token' => ['required', 'string', 'max:512'],
             'platform' => ['required', 'in:ios,android'],
+            'sound' => ['sometimes', 'boolean'],
+            'vibration' => ['sometimes', 'boolean'],
         ]);
         $account = $request->user();
         $session = $account->currentAccessToken();
@@ -28,6 +33,8 @@ class PushDeviceController extends Controller
             'owner_type' => $account->getMorphClass(),
             'owner_id' => $account->getKey(),
             'platform' => $data['platform'],
+            'sound' => $data['sound'] ?? true,
+            'vibration' => $data['vibration'] ?? true,
             'personal_access_token_id' => $session instanceof PersonalAccessToken ? $session->getKey() : null,
             'last_seen_at' => now(),
         ]);

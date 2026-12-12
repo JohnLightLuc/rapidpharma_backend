@@ -58,6 +58,11 @@ class PushNotificationTest extends TestCase
         $this->as($member)->deleteJson('/api/v1/pharmacy/devices', ['token' => 'tok-1'])->assertNoContent();
         $this->assertDatabaseCount('push_devices', 0);
         $this->register($this->client, 'tok-2', 'windows')->assertUnprocessable()->assertJsonValidationErrors('platform');
+
+        $this->as($member)->putJson('/api/v1/pharmacy/devices', ['token' => 'tok-3', 'platform' => 'android', 'sound' => false, 'vibration' => true])->assertNoContent();
+        $this->assertDatabaseHas('push_devices', ['token' => 'tok-3', 'sound' => false, 'vibration' => true]);
+        $this->register($this->client, 'tok-4')->assertNoContent();
+        $this->assertDatabaseHas('push_devices', ['token' => 'tok-4', 'sound' => true, 'vibration' => true]);
     }
 
     public function test_logging_out_stops_the_push_on_this_device(): void
@@ -97,10 +102,27 @@ class PushNotificationTest extends TestCase
         $member->inform(NotificationType::GardePlanned, 'Planning de garde publié', 'Semaine du 12.');
 
         [$request, $garde] = $this->pushes()->all();
-        $this->assertSame('alert', $request['android']['notification']['sound']);
-        $this->assertSame(['sound' => 'alert.caf', 'interruption-level' => 'time-sensitive'], $request['apns']['payload']['aps']);
-        $this->assertSame(['sound' => 'alert.caf'], $garde['apns']['payload']['aps']);
-        $this->assertSame('alert', $garde['android']['notification']['sound']);
+        $this->assertSame(['channel_id' => 'pushnotification', 'sound' => 'alert', 'default_vibrate_timings' => true, 'tag' => $member->notifications()->where('type', 'request.new')->sole()->id], $request['android']['notification']);
+        $this->assertSame(['sound' => 'alert.caf', 'interruption-level' => 'time-sensitive'], (array) $request['apns']['payload']['aps']);
+        $this->assertSame(['sound' => 'alert.caf'], (array) $garde['apns']['payload']['aps']);
+    }
+
+    public function test_sound_and_vibration_chosen_in_the_app_pick_the_android_channel(): void
+    {
+        $member = $this->pharmacy('OFF-0001')->titulaireAccount()->sole();
+        foreach (['tok-vibe' => [false, true], 'tok-sound' => [true, false], 'tok-silent' => [false, false]] as $token => [$sound, $vibration]) {
+            $member->pushDevices()->create(['token' => $token, 'platform' => 'android', 'sound' => $sound, 'vibration' => $vibration]);
+        }
+        $member->pushDevices()->create(['token' => 'tok-ios-silent', 'platform' => 'ios', 'sound' => false, 'vibration' => true]);
+
+        $member->inform(NotificationType::ReservationNew, 'Mise de côté à confirmer', 'Confirmez-la.', ['reservation' => 1]);
+
+        $sent = $this->pushes()->keyBy('token');
+        $this->assertSame('rp_vibration', $sent['tok-vibe']['android']['notification']['channel_id']);
+        $this->assertArrayNotHasKey('sound', $sent['tok-vibe']['android']['notification']);
+        $this->assertSame('rp_sound', $sent['tok-sound']['android']['notification']['channel_id']);
+        $this->assertSame('rp_silent', $sent['tok-silent']['android']['notification']['channel_id']);
+        $this->assertSame(['interruption-level' => 'time-sensitive'], (array) $sent['tok-ios-silent']['apns']['payload']['aps']);
     }
 
     public function test_patient_settings_mute_the_push_but_keep_the_notification(): void

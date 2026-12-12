@@ -11,7 +11,7 @@ Bases : `/api/v1/client` et `/api/v1/pharmacy`, mêmes appels. Pour une pharmaci
 |---|---|---|
 | `GET notifications` | `page` | Par 30, les plus récentes d'abord. `unread_count`, `next_page` à côté de `data` |
 | `POST notifications/read` | `id`, ou rien pour tout marquer comme lu | 204 |
-| `PUT devices` | `token` (jeton Firebase de l'appareil), `platform` : `ios` ou `android` | 204. À appeler à chaque ouverture de l'application et quand Firebase renouvelle le jeton |
+| `PUT devices` | `token` (jeton Firebase de l'appareil), `platform` : `ios` ou `android`, `sound` et `vibration` facultatifs (booléens, oui par défaut) | 204. À appeler à chaque ouverture de l'application, quand Firebase renouvelle le jeton et quand l'utilisateur change le son ou la vibration |
 | `DELETE devices` | `token` | 204. Arrête les push sur cet appareil sans fermer la session |
 
 - L'appareil est lié à la session : `auth/logout` le supprime, et il ne reçoit plus rien.
@@ -31,8 +31,11 @@ Bases : `/api/v1/client` et `/api/v1/pharmacy`, mêmes appels. Pour une pharmaci
 
 - `data` reprend les clés de la notification, en texte (FCM n'accepte que des chaînes ; une liste est en JSON).
 - `notification_id` : à passer à `POST notifications/read` quand l'utilisateur ouvre le push.
-- Son RapidPharma sur tous les push : `alert` (Android, `res/raw/alert.mp3`) et `alert.caf` (iOS, dans l'application).
-- Android : canal `pushnotification`, priorité haute, icône `ic_stat_notification` en vert RapidPharma.
+- Son RapidPharma : `alert` (Android, `res/raw/alert.mp3`) et `alert.caf` (iOS, dans l'application), sauf si l'appareil a coupé le son.
+- Android : priorité haute, icône `ic_stat_notification` en vert RapidPharma. Depuis Android 8, le canal décide du son et
+  de la vibration : `pushnotification` (son et vibration), `rp_sound` (son seul), `rp_vibration` (vibration seule),
+  `rp_silent`. Les applications créent ces canaux (`PushAlerts` dans `rp_push`).
+- iOS : la vibration suit le son et les réglages du téléphone ; elle ne se règle pas dans l'application.
 - iOS : priorité 10 ; `request.new` et `reservation.new` sont « time-sensitive » (affichées même en mode concentration).
 
 ## Types
