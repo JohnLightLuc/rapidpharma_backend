@@ -83,7 +83,6 @@ class ConversationService
             $this->lock($conversation);
             $conversation->messages()->where('from', '!=', $reader)->whereNull('read_at')->update(['read_at' => now()]);
             $conversation->update([$column => 0]);
-            $this->broadcast($conversation, ConversationChanged::READ);
         });
     }
 
@@ -117,13 +116,14 @@ class ConversationService
     }
 
     /**
-     * Prévient en temps réel, une fois la transaction validée. Sans serveur temps réel joignable, l'action réussit
-     * quand même : les applications relisent la discussion toutes les 10 s quand le temps réel est coupé.
+     * Prévient en temps réel, une fois la transaction validée, sauf l'appareil qui a fait l'action (en-tête
+     * X-Socket-ID) : il a déjà la réponse. Sans serveur temps réel joignable, l'action réussit quand même : les
+     * applications relisent la discussion toutes les 10 s quand le temps réel est coupé.
      */
     private function broadcast(Conversation $conversation, string $reason): void
     {
-        $id = $conversation->id;
-        DB::afterCommit(fn () => rescue(fn () => event(new ConversationChanged($id, $reason))));
+        $event = new ConversationChanged($conversation->id, $reason, $conversation->client->public_id, $conversation->pharmacy->code);
+        DB::afterCommit(fn () => rescue(fn () => event($event->dontBroadcastToCurrentUser())));
     }
 
     private function lock(Conversation $conversation): void

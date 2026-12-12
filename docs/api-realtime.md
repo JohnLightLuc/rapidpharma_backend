@@ -17,6 +17,9 @@ la discussion ouverte toutes les 10 s, comme avant.
 
 `enabled: false` et `url: null` : pas de temps réel, relecture toutes les 10 s.
 
+Connecté, `GET /api/v1/client/realtime` ou `GET /api/v1/pharmacy/realtime` (droit `chat`) donne en plus `inbox`, le
+canal de la liste des discussions du compte : `private-client.RP-10001` ou `private-pharmacy.OFF-0141`.
+
 ## 2. Connexion
 
 WebSocket sur `{url}?protocol=7&client=rapidpharma&version=1.0`. Le serveur répond par
@@ -24,22 +27,28 @@ WebSocket sur `{url}?protocol=7&client=rapidpharma&version=1.0`. Le serveur rép
 Sans message pendant ce délai, l'application envoie `{"event":"pusher:ping","data":{}}` ; elle répond
 `{"event":"pusher:pong","data":{}}` à un `pusher:ping` du serveur.
 
-## 3. Abonnement à une discussion
+## 3. Abonnement
 
-Canal : `private-conversation.{id}`. Autorisation avec le jeton de l'application :
+Canaux :
+
+- `private-conversation.{id}` : l'écran d'une discussion, pour le patient de la discussion et les membres de sa pharmacie ;
+- `inbox` (ci-dessus) : la liste des discussions du compte, pour savoir qu'une discussion a bougé sans l'ouvrir
+  (nouvelle discussion, message, clôture), et mettre à jour les non-lus.
+
+Autorisation avec le jeton de l'application :
 
 - patient : `POST /api/v1/client/realtime/auth`
 - pharmacie (droit `chat`) : `POST /api/v1/pharmacy/realtime/auth`
 
 Corps : `{"socket_id": "123.456", "channel_name": "private-conversation.12"}` → `{"auth": "CLE:signature"}`.
-Refus (`403 channel_forbidden`) si la discussion n'est pas celle du patient ou de la pharmacie du membre.
+Refus (`403 channel_forbidden`) si la discussion ou la liste n'est pas celle du compte.
 
 Puis : `{"event":"pusher:subscribe","data":{"channel":"private-conversation.12","auth":"CLE:signature"}}`.
 Le serveur confirme par `pusher_internal:subscription_succeeded`.
 
 ## 4. Événement
 
-`conversation.changed` sur le canal, `data` (JSON en texte) :
+`conversation.changed` sur le canal de la discussion et sur la liste de chaque côté, `data` (JSON en texte) :
 
 ```json
 { "conversation": 12, "reason": "message" }
@@ -48,12 +57,24 @@ Le serveur confirme par `pusher_internal:subscription_succeeded`.
 | `reason` | Quand |
 |---|---|
 | `message` | Nouveau message, du patient ou de la pharmacie |
-| `read` | L'autre partie a lu les messages |
 | `closed` | La pharmacie a clôturé la discussion |
 | `reopened` | La pharmacie l'a rouverte |
 
-L'événement part une fois la modification enregistrée. Si le serveur temps réel est injoignable, l'action réussit
+L'événement part une fois la modification enregistrée. L'appareil qui a fait l'action ne le reçoit pas s'il envoie
+son `socket_id` dans l'en-tête `X-Socket-ID` de ses appels à l'API : il a déjà la réponse. Si le serveur temps réel est injoignable, l'action réussit
 quand même (l'erreur est seulement journalisée).
+
+## 5. « En train d'écrire »
+
+Passe directement d'un appareil à l'autre, sans l'API ni la base : sur le canal de la discussion, une fois abonné,
+
+```json
+{ "event": "client-typing", "channel": "private-conversation.12", "data": { "from": "pharmacy" } }
+```
+
+`from` : `client` ou `pharmacy`. Reverb le relaie aux autres abonnés du canal, jamais à l'expéditeur, et seulement si
+l'expéditeur est abonné (`accept_client_events_from: members`). L'application l'envoie au plus toutes les 3 s pendant la
+saisie ; l'autre affiche « … écrit » jusqu'à 6 s après le dernier, ou jusqu'à l'arrivée du message.
 
 ## Configuration (Coolify)
 

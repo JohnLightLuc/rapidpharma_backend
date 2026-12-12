@@ -78,6 +78,7 @@ Route::prefix('client')->name('client.')->group(function () {
             Route::post('articles/{id}/share', [Client\ArticleController::class, 'share'])->whereNumber('id')->name('articles.share');
             Route::post('articles/{id}/report', [Client\ArticleController::class, 'report'])->whereNumber('id')->name('articles.report');
             Route::get('conversations', [Client\ConversationController::class, 'index'])->name('conversations');
+            Route::get('realtime', [RealtimeController::class, 'mine'])->name('realtime');
             Route::post('realtime/auth', [RealtimeController::class, 'auth'])->name('realtime.auth');
             Route::get('conversations/{id}', [Client\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
             Route::middleware('service:discussions')->group(function () {
@@ -234,6 +235,7 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::middleware('right:chat')->group(function () {
             Route::get('conversations', [Pharmacy\ConversationController::class, 'index'])->name('conversations');
+            Route::get('realtime', [RealtimeController::class, 'mine'])->name('realtime');
             Route::post('realtime/auth', [RealtimeController::class, 'auth'])->name('realtime.auth');
             Route::get('conversations/{id}', [Pharmacy\ConversationController::class, 'show'])->whereNumber('id')->name('conversations.show');
             Route::post('conversations/{id}/messages', [Pharmacy\ConversationController::class, 'send'])->whereNumber('id')->name('conversations.send');

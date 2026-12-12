@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Realtime;
 
+use App\Events\ConversationChanged;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
@@ -16,23 +17,36 @@ use Illuminate\Http\Request;
  */
 class RealtimeController extends Controller
 {
-    private const CHANNEL = '/^private-conversation\.(\d+)$/';
+    private const CONVERSATION = '/^private-conversation\.(\d+)$/';
 
     /** Où se connecter. `enabled` faux : pas de serveur temps réel, les applications relisent régulièrement. */
     public function config(): JsonResponse
     {
+        return response()->json(['data' => $this->connection()]);
+    }
+
+    /** Où se connecter, et le canal de la liste des discussions du compte (`inbox`). */
+    public function mine(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $inbox = $user instanceof Client ? ConversationChanged::clientInbox($user->public_id) : ConversationChanged::pharmacyInbox($user->pharmacy->code);
+
+        return response()->json(['data' => $this->connection() + ['inbox' => "private-{$inbox}"]]);
+    }
+
+    /** @return array{enabled: bool, url: ?string} */
+    private function connection(): array
+    {
         $key = config('broadcasting.connections.reverb.key');
         $enabled = config('broadcasting.default') === 'reverb' && filled($key) && filled(config('rapidpharma.realtime.url'));
 
-        return response()->json(['data' => [
-            'enabled' => $enabled,
-            'url' => $enabled ? rtrim(config('rapidpharma.realtime.url'), '/')."/app/{$key}" : null,
-        ]]);
+        return ['enabled' => $enabled, 'url' => $enabled ? rtrim(config('rapidpharma.realtime.url'), '/')."/app/{$key}" : null];
     }
 
     /**
-     * Abonnement à `private-conversation.{id}` : seulement le patient de la discussion, ou un membre de sa pharmacie
-     * (routes protégées par le droit « chat »). Réponse attendue par le protocole Pusher : `{auth: "clé:signature"}`.
+     * Abonnement à `private-conversation.{id}` (le patient de la discussion, ou un membre de sa pharmacie) ou à la liste
+     * des discussions du compte (`private-client.{RP-…}`, `private-pharmacy.{OFF-…}`). Routes protégées par le droit
+     * « chat » côté pharmacie. Réponse attendue par le protocole Pusher : `{auth: "clé:signature"}`.
      */
     public function auth(Request $request): JsonResponse
     {
@@ -40,10 +54,13 @@ class RealtimeController extends Controller
             'socket_id' => ['required', 'string', 'max:50', 'regex:/^\d+\.\d+$/'],
             'channel_name' => ['required', 'string', 'max:100'],
         ]);
-        if (! preg_match(self::CHANNEL, $data['channel_name'], $match)) {
-            throw new ApiException(403, 'channel_forbidden', "Ce canal n'existe pas.");
+        $user = $request->user();
+        $inbox = $user instanceof Client ? ConversationChanged::clientInbox($user->public_id) : ConversationChanged::pharmacyInbox($user->pharmacy->code);
+        if (preg_match(self::CONVERSATION, $data['channel_name'], $match)) {
+            $this->conversation($user, (int) $match[1]);
+        } elseif ($data['channel_name'] !== "private-{$inbox}") {
+            throw new ApiException(403, 'channel_forbidden', "Vous n'avez pas accès à ce canal.");
         }
-        $this->conversation($request->user(), (int) $match[1]);
 
         $key = config('broadcasting.connections.reverb.key');
         $signature = hash_hmac('sha256', "{$data['socket_id']}:{$data['channel_name']}", (string) config('broadcasting.connections.reverb.secret'));

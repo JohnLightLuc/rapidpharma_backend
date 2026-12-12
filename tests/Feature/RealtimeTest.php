@@ -42,6 +42,23 @@ class RealtimeTest extends TestCase
 
         config(['broadcasting.default' => 'reverb', 'rapidpharma.realtime.url' => 'wss://api.rapidpharma.test/']);
         $this->getJson('/api/v1/realtime')->assertExactJson(['data' => ['enabled' => true, 'url' => 'wss://api.rapidpharma.test/app/cle-publique']]);
+
+        // Connecté : le canal de sa liste de discussions en plus.
+        $this->as($this->client)->getJson(self::CLIENT.'/realtime')->assertJsonPath('data.inbox', 'private-client.RP-10001')->assertJsonPath('data.enabled', true);
+        $this->as($this->member)->getJson(self::PRO.'/realtime')->assertJsonPath('data.inbox', 'private-pharmacy.OFF-0141');
+    }
+
+    public function test_each_account_listens_only_to_its_own_list(): void
+    {
+        $auth = fn (string $base, string $channel) => $this->postJson("{$base}/realtime/auth", ['socket_id' => '1.2', 'channel_name' => $channel]);
+        $this->as($this->client);
+        $auth(self::CLIENT, 'private-client.RP-10001')->assertOk();
+        $auth(self::CLIENT, 'private-client.RP-10002')->assertForbidden();
+        $auth(self::CLIENT, 'private-pharmacy.OFF-0141')->assertForbidden();
+        $this->as($this->member);
+        $auth(self::PRO, 'private-pharmacy.OFF-0141')->assertOk();
+        $auth(self::PRO, 'private-pharmacy.OFF-0200')->assertForbidden();
+        $auth(self::PRO, 'private-client.RP-10001')->assertForbidden();
     }
 
     public function test_only_the_two_sides_can_listen_to_a_discussion(): void
@@ -68,21 +85,24 @@ class RealtimeTest extends TestCase
         $id = $this->ask();
         Event::fake([ConversationChanged::class]);
 
-        $this->as($this->member)->getJson(self::PRO."/conversations/{$id}")->assertOk(); // lu par la pharmacie
-        $this->postJson(self::PRO."/conversations/{$id}/messages", ['body' => 'Oui, à 6 h d\'intervalle'])->assertOk();
-        $this->getJson(self::PRO."/conversations/{$id}")->assertOk(); // rien de nouveau à lire : pas d'annonce
+        $this->as($this->member)->getJson(self::PRO."/conversations/{$id}")->assertOk(); // lecture : pas d'annonce
+        $this->postJson(self::PRO."/conversations/{$id}/messages", ['body' => 'Oui, à 6 h d\'intervalle'], ['X-Socket-ID' => '123.456'])->assertOk();
         $this->postJson(self::PRO."/conversations/{$id}/close")->assertOk();
         $this->postJson(self::PRO."/conversations/{$id}/reopen")->assertOk();
         $this->postJson(self::PRO."/conversations/{$id}/reopen")->assertConflict(); // annulé : pas d'annonce
 
         $reasons = [];
-        Event::assertDispatched(ConversationChanged::class, function (ConversationChanged $event) use ($id, &$reasons) {
+        $sockets = [];
+        Event::assertDispatched(ConversationChanged::class, function (ConversationChanged $event) use ($id, &$reasons, &$sockets) {
             $reasons[] = $event->reason;
+            $sockets[] = $event->socket;
 
-            return $event->conversationId === $id && $event->broadcastOn()->name === "private-conversation.{$id}"
+            return $event->conversationId === $id
+                && array_map(fn ($channel) => $channel->name, $event->broadcastOn()) === ["private-conversation.{$id}", 'private-client.RP-10001', 'private-pharmacy.OFF-0141']
                 && $event->broadcastWith() === ['conversation' => $id, 'reason' => $event->reason];
         });
-        $this->assertSame(['read', 'message', 'closed', 'reopened'], $reasons);
+        $this->assertSame(['message', 'closed', 'reopened'], $reasons);
+        $this->assertSame(['123.456', null, null], $sockets, 'l\'appareil qui envoie ne reçoit pas sa propre annonce');
     }
 
     public function test_message_is_saved_even_when_the_realtime_server_is_down(): void
