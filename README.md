@@ -53,6 +53,7 @@ vendor/bin/pint
 - [API · Box de collecte](docs/api-box.md)
 - [API · Support](docs/api-support.md)
 - [API · Notifications et push](docs/api-notifications.md)
+- [API · Temps réel des discussions](docs/api-realtime.md)
 - [API · Conseils en ligne](docs/api-conseils.md)
 - [API · Données publiques (landing page)](docs/api-public.md)
 - [API · Administrateurs et validation des dossiers](docs/api-administrateurs.md)

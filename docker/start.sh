@@ -23,6 +23,11 @@ php_www artisan optimize
 # File d'attente : notifications push. Relancée toutes les heures pour reprendre le code déployé et libérer la mémoire.
 (while true; do php_www artisan queue:work --sleep=1 --tries=1 --max-time=3600 || true; sleep 5; done) &
 
+# Temps réel des discussions (Reverb) quand BROADCAST_CONNECTION=reverb. nginx relaie /app vers lui.
+if [ "$BROADCAST_CONNECTION" = "reverb" ]; then
+    (while true; do php_www artisan reverb:start --host=127.0.0.1 --port=8080 || true; sleep 5; done) &
+fi
+
 php-fpm -F &
 nginx -g "daemon off;" &
 

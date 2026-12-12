@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\ConversationChanged;
 use App\Exceptions\ApiException;
 use App\Models\Article;
 use App\Models\Client;
@@ -60,6 +61,7 @@ class ConversationService
                     $this->inform($conversation, $from); // une seule notification pour plusieurs messages non lus
                 }
                 $conversation->update([$unread => $conversation->$unread + 1, 'last_message_at' => now()]);
+                $this->broadcast($conversation, ConversationChanged::MESSAGE);
             });
         } catch (Throwable $e) {
             if ($path) {
@@ -95,6 +97,7 @@ class ConversationService
             $files = $prescriptions->pluck('attachment_path')->all();
             $prescriptions->update(['attachment_path' => null]);
             $by->log('Discussion clôturée', target: "#{$conversation->id}");
+            $this->broadcast($conversation, ConversationChanged::CLOSED);
 
             return $files;
         });
@@ -108,7 +111,19 @@ class ConversationService
             $this->ensure($conversation, 'closed');
             $conversation->update(['status' => 'open', 'closed_at' => null, 'closed_by' => null]);
             $by->log('Discussion rouverte', target: "#{$conversation->id}");
+            $this->broadcast($conversation, ConversationChanged::REOPENED);
         });
+    }
+
+    /**
+     * Prévient en temps réel, une fois la transaction validée, sauf l'appareil qui a fait l'action (en-tête
+     * X-Socket-ID) : il a déjà la réponse. Sans serveur temps réel joignable, l'action réussit quand même : les
+     * applications relisent la discussion toutes les 10 s quand le temps réel est coupé.
+     */
+    private function broadcast(Conversation $conversation, string $reason): void
+    {
+        $event = new ConversationChanged($conversation->id, $reason, $conversation->client->public_id, $conversation->pharmacy->code);
+        DB::afterCommit(fn () => rescue(fn () => event($event->dontBroadcastToCurrentUser())));
     }
 
     private function lock(Conversation $conversation): void

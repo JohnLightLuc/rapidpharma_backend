@@ -105,4 +105,10 @@ return [
         'firebase_credentials' => env('FIREBASE_CREDENTIALS'),
     ],
 
+    // Temps réel des discussions (Reverb, BROADCAST_CONNECTION=reverb) : adresse publique du serveur WebSocket, donnée
+    // aux applications par GET realtime. Par défaut, l'API elle-même (nginx relaie /app vers Reverb).
+    'realtime' => [
+        'url' => env('REALTIME_URL', preg_replace('/^http/', 'ws', (string) env('APP_URL'))),
+    ],
+
 ];
