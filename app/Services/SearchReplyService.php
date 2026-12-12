@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\PharmacyUser;
 use App\Models\Search;
 use App\Models\SearchDispatch;
+use App\Notifications\NotificationType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ class SearchReplyService
             $member->pharmacy->update(['unanswered_streak' => 0]);
             $member->log('Réponse envoyée', target: $search->ref);
             if ($kind !== 'none') {
-                $search->client->inform('search.answered', $kind === 'all' ? 'Vos produits sont disponibles' : 'Une partie de vos produits est disponible', "{$member->pharmacy->name} a répondu à votre recherche.", ['search' => $search->ref]);
+                $search->client->inform(NotificationType::SearchAnswered, $kind === 'all' ? 'Vos produits sont disponibles' : 'Une partie de vos produits est disponible', "{$member->pharmacy->name} a répondu à votre recherche.", ['search' => $search->ref]);
             }
         });
     }

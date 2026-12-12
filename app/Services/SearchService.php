@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Organisme;
 use App\Models\Pharmacy;
 use App\Models\Search;
+use App\Notifications\NotificationType;
 use App\Support\Geo;
 use App\Support\Photo;
 use App\Support\SearchSettings;
@@ -104,7 +105,7 @@ class SearchService
             if ($search->status === 'diffusing') {
                 $search->status = $search->cost > 0 ? 'recredited' : 'no_answer';
                 $this->wallet->credit($search->client, $search->cost, 'recredit', $search->ref);
-                $search->client->inform('search.no_answer', "Aucune pharmacie n'a répondu", $search->cost > 0 ? "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie." : 'Vous pouvez élargir la zone et relancer.', ['search' => $search->ref]);
+                $search->client->inform(NotificationType::SearchNoAnswer, "Aucune pharmacie n'a répondu", $search->cost > 0 ? "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie." : 'Vous pouvez élargir la zone et relancer.', ['search' => $search->ref]);
             }
             $search->save();
         });
@@ -164,10 +165,23 @@ class SearchService
             'closes_at' => now()->addMinutes((int) SearchSettings::get('response_timeout')),
         ])->refresh();
         $this->wallet->debit($client, $search->cost, 'search', $search->ref);
-        $search->dispatches()->createMany($targets->map(fn (float $km, int $id) => ['pharmacy_id' => $id, 'distance_km' => round($km, 1)])->values());
+        $dispatches = $search->dispatches()->createMany($targets->map(fn (float $km, int $id) => ['pharmacy_id' => $id, 'distance_km' => round($km, 1)])->values());
         $code->update(['client_id' => $client->id]); // une relance ne peut venir que du même patient
+        $this->announce($search, $dispatches);
 
         return $search;
+    }
+
+    /** Prévient chaque pharmacie sollicitée. Le contenu de la demande, qui touche à la santé, n'est pas repris. */
+    private function announce(Search $search, Collection $dispatches): void
+    {
+        $deadline = $search->closes_at->timezone(config('app.timezone'))->format('H:i');
+        $pharmacies = Pharmacy::whereKey($dispatches->pluck('pharmacy_id'))->get()->keyBy('id');
+        foreach ($dispatches as $dispatch) {
+            $distance = $dispatch->distance_km < 1 ? 'à moins d\'1 km' : 'à '.str_replace('.', ',', (string) $dispatch->distance_km).' km';
+            $pharmacies[$dispatch->pharmacy_id]?->informTeam('reply', NotificationType::RequestNew, 'Nouvelle requête',
+                "Un patient {$distance} attend votre réponse avant {$deadline}.", ['request' => $dispatch->id, 'search' => $search->ref]);
+        }
     }
 
     /**

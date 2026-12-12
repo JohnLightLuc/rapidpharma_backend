@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminPharmacyResource;
 use App\Models\Pharmacy;
 use App\Models\PharmacyActivity;
+use App\Notifications\NotificationType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -116,7 +117,7 @@ class PharmacyController extends Controller
 
             $request->user()->audit(['active' => 'Pharmacie réactivée', 'suspended' => 'Pharmacie suspendue', 'removed' => 'Pharmacie retirée'][$data['status']], $pharmacy->code, array_filter(['reason' => $data['reason'] ?? null]));
             $pharmacy->titulaireAccount?->inform(
-                'pharmacy.status',
+                NotificationType::PharmacyStatus,
                 $active ? 'Pharmacie réactivée' : ($data['status'] === 'suspended' ? 'Pharmacie suspendue' : 'Pharmacie retirée du réseau'),
                 $active ? 'Votre pharmacie reçoit de nouveau les requêtes des patients.' : 'Motif : '.$data['reason'],
                 ['status' => $data['status']],

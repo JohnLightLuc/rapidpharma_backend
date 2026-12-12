@@ -178,11 +178,6 @@ class Client extends Authenticatable
         return $this->morphMany(Ticket::class, 'requester', 'origin', 'requester_id');
     }
 
-    public function pushDevices(): MorphMany
-    {
-        return $this->morphMany(PushDevice::class, 'owner');
-    }
-
     /** Abonnement en cours ; un renouvellement payé d'avance ne compte qu'à partir de son début. */
     public function activeSubscription(): ?Subscription
     {

@@ -8,6 +8,9 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
 use App\Payments\PaymentGateway;
 use App\Payments\SimulatedGateway;
+use App\Push\FcmPushSender;
+use App\Push\LogPushSender;
+use App\Push\PushSender;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +33,13 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return new LogSmsSender;
+        });
+
+        // Une seule instance : le jeton OAuth de Firebase sert pour tous les envois.
+        $this->app->singleton(PushSender::class, fn () => match (config('rapidpharma.push.driver')) {
+            'fcm' => FcmPushSender::fromConfig(config('rapidpharma.push.firebase_credentials')),
+            'log' => new LogPushSender,
+            default => throw new RuntimeException('Service de push inconnu (PUSH_DRIVER) : fcm ou log.'),
         });
 
         $this->app->bind(PaymentGateway::class, function () {

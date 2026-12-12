@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Client;
 use App\Models\Subscription;
+use App\Notifications\NotificationType;
 use App\Support\Plans;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -76,9 +77,9 @@ class SubscriptionService
     {
         $client = $subscription->client;
         $renewed = $client->subscriptions()->where('status', 'active')->whereDate('ends_at', '>', $subscription->ends_at)->exists();
-        if ($renewed || $client->notifications()->where('type', 'subscription.ending')->where('data->subscription', $subscription->id)->exists()) {
+        if ($renewed || $client->notifications()->where('type', NotificationType::SubscriptionEnding->value)->where('data->subscription', $subscription->id)->exists()) {
             return;
         }
-        $client->inform('subscription.ending', 'Votre abonnement se termine bientôt', 'Il prend fin le '.$subscription->ends_at->format('d/m/Y').'. Renouvelez-le pour garder vos recherches illimitées.', ['subscription' => $subscription->id]);
+        $client->inform(NotificationType::SubscriptionEnding, 'Votre abonnement se termine bientôt', 'Il prend fin le '.$subscription->ends_at->format('d/m/Y').'. Renouvelez-le pour garder vos recherches illimitées.', ['subscription' => $subscription->id]);
     }
 }

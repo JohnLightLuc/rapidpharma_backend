@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganismeController;
 use App\Http\Controllers\PaymentSimulatorController;
 use App\Http\Controllers\Pharmacy;
+use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,8 @@ Route::prefix('client')->name('client.')->group(function () {
 
             Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
             Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+            Route::put('devices', [PushDeviceController::class, 'store'])->name('devices.store');
+            Route::delete('devices', [PushDeviceController::class, 'destroy'])->name('devices.destroy');
 
             // Conseils en ligne : lecture pour tous, discussions pour les abonnés
             Route::get('advice/options', [Client\ArticleController::class, 'options'])->name('advice.options');
@@ -159,6 +162,8 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
         Route::post('tickets/{ref}/messages', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+        Route::put('devices', [PushDeviceController::class, 'store'])->name('devices.store');
+        Route::delete('devices', [PushDeviceController::class, 'destroy'])->name('devices.destroy');
 
         // Pharmacie validée, tous les membres
         Route::middleware('right')->group(function () {

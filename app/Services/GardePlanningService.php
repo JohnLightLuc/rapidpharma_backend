@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\GardePlanning;
 use App\Models\GardeShift;
 use App\Models\Pharmacy;
+use App\Notifications\NotificationType;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -114,7 +115,7 @@ class GardePlanningService
         $shifts->groupBy('pharmacy_id')->each(function (Collection $list, $pharmacyId) {
             $dates = $list->sortBy('starts_at')->map(fn (GardeShift $s) => $s->starts_at->locale('fr')->isoFormat('D MMMM'))->implode(', ');
             Pharmacy::find($pharmacyId)?->titulaireAccount?->inform(
-                'garde.planned',
+                NotificationType::GardePlanned,
                 'Planning de garde publié',
                 "Votre pharmacie est de garde la semaine du samedi {$dates}, de 8 h à 8 h.",
                 ['starts_at' => $list->pluck('starts_at')->map->toIso8601String()->values()->all()],

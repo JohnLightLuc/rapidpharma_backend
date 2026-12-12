@@ -7,10 +7,10 @@ use App\Models\Admin;
 use App\Models\Client;
 use App\Models\CollectionBox;
 use App\Models\Pharmacy;
-use App\Models\PharmacyUser;
 use App\Models\Search;
 use App\Models\SearchDispatch;
 use App\Models\Ticket;
+use App\Notifications\NotificationType;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -100,7 +100,7 @@ class TicketService
             }
             $ticket->status = 'waiting';
             $ticket->first_response_at ??= now();
-            $this->inform($ticket, 'ticket.reply', 'Le support vous a répondu', $ticket->subject);
+            $this->inform($ticket, NotificationType::TicketReply, 'Le support vous a répondu', $ticket->subject);
         });
     }
 
@@ -119,7 +119,7 @@ class TicketService
         $this->change($ticket, function (Ticket $ticket) use ($search, $by) {
             $this->searches->recreditByAdmin($search, $by, ['ticket' => $ticket->ref]);
             $this->event($ticket, $by, "{$search->cost} F recrédités sur le porte-monnaie");
-            $this->inform($ticket, 'ticket.recredit', 'Recherche recréditée', "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie.");
+            $this->inform($ticket, NotificationType::TicketRecredit, 'Recherche recréditée', "{$search->cost} FCFA ont été recrédités sur votre porte-monnaie.");
         });
     }
 
@@ -133,7 +133,7 @@ class TicketService
             $ticket->fill(['status' => 'closed', 'close_reason' => $reason, 'closed_at' => now()]);
             $this->event($ticket, $by, "Ticket clôturé · {$reason}");
             $by->audit('Ticket clôturé', $ticket->ref, ['reason' => $reason]);
-            $this->inform($ticket, 'ticket.closed', 'Votre demande est clôturée', $ticket->subject);
+            $this->inform($ticket, NotificationType::TicketClosed, 'Votre demande est clôturée', $ticket->subject);
         });
     }
 
@@ -168,10 +168,14 @@ class TicketService
     }
 
     /** Le patient, ou tous les membres actifs de la pharmacie. */
-    private function inform(Ticket $ticket, string $type, string $title, string $body): void
+    private function inform(Ticket $ticket, NotificationType $type, string $title, string $body): void
     {
-        $accounts = $ticket->origin === 'client' ? Client::whereKey($ticket->requester_id)->get() : PharmacyUser::where('pharmacy_id', $ticket->requester_id)->where('active', true)->get();
-        $accounts->each(fn (Client|PharmacyUser $account) => $account->inform($type, $title, $body, ['ticket' => $ticket->ref]));
+        $data = ['ticket' => $ticket->ref];
+        if ($ticket->origin === 'client') {
+            Client::find($ticket->requester_id)?->inform($type, $title, $body, $data);
+        } else {
+            Pharmacy::find($ticket->requester_id)?->informTeam(null, $type, $title, $body, $data);
+        }
     }
 
     /** Recherche, paiement ou box que le demandeur peut citer. */

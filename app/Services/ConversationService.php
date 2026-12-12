@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Conversation;
 use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
+use App\Notifications\NotificationType;
 use App\Support\Geo;
 use App\Support\Photo;
 use Illuminate\Support\Facades\DB;
@@ -129,12 +130,10 @@ class ConversationService
     {
         $data = ['conversation' => $conversation->id];
         if ($from instanceof PharmacyUser) {
-            $conversation->client->inform('conversation.message', 'Un pharmacien vous a répondu', $from->pharmacy->name, $data);
+            $conversation->client->inform(NotificationType::ConversationMessage, 'Un pharmacien vous a répondu', $from->pharmacy->name, $data);
 
             return;
         }
-        PharmacyUser::where('pharmacy_id', $conversation->pharmacy_id)->where('active', true)->get()
-            ->filter(fn (PharmacyUser $member) => $member->hasRight('chat'))
-            ->each(fn (PharmacyUser $member) => $member->inform('conversation.message', "Message d'un patient", (string) $conversation->topic, $data));
+        $conversation->pharmacy->informTeam('chat', NotificationType::ConversationMessage, "Message d'un patient", (string) $conversation->topic, $data);
     }
 }

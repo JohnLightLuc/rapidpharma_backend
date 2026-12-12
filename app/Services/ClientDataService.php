@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\Client;
 use App\Models\ClientDataExport;
 use App\Models\ConversationMessage;
+use App\Notifications\NotificationType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +105,7 @@ class ClientDataService
 
             return;
         }
-        $client->inform('data.export_ready', 'Vos données sont prêtes', 'Téléchargez-les depuis « Mes données » dans les '.self::EXPORT_DAYS.' jours.', ['export' => $export->id], "data.export_ready.{$export->id}");
+        $client->inform(NotificationType::DataExportReady, 'Vos données sont prêtes', 'Téléchargez-les depuis « Mes données » dans les '.self::EXPORT_DAYS.' jours.', ['export' => $export->id], "data.export_ready.{$export->id}");
     }
 
     /** Supprime les fichiers des exports arrivés à échéance. */
@@ -200,7 +201,7 @@ class ClientDataService
     {
         $failed = ClientDataExport::whereKey($export->id)->where('status', 'pending')->update(['status' => 'failed']);
         if ($failed && $client = $export->client()->first()) {
-            $client->inform('data.export_failed', "L'export de vos données a échoué", 'Vous pouvez relancer la demande depuis « Mes données ».', ['export' => $export->id], "data.export_failed.{$export->id}");
+            $client->inform(NotificationType::DataExportFailed, "L'export de vos données a échoué", 'Vous pouvez relancer la demande depuis « Mes données ».', ['export' => $export->id], "data.export_failed.{$export->id}");
         }
     }
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\CabinetItem;
 use App\Models\Medication;
+use App\Notifications\NotificationType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Ramsey\Uuid\Uuid;
@@ -47,7 +48,7 @@ class HealthReminderService
             if ($slot->lt($from) || $slot->isFuture() || $slot->lt($medication->updated_at->startOfMinute()) || $medication->intakes()->where('scheduled_at', $slot)->exists()) {
                 continue;
             }
-            $medication->client->inform('health.intake', "C'est l'heure de votre prise", trim("{$medication->name} {$medication->dosage} {$medication->dosage_unit}").' à '.$slot->format('H:i').'.',
+            $medication->client->inform(NotificationType::HealthIntake, "C'est l'heure de votre prise", trim("{$medication->name} {$medication->dosage} {$medication->dosage_unit}").' à '.$slot->format('H:i').'.',
                 ['medication' => $medication->id, 'scheduled_at' => $slot->toIso8601String()],
                 id: Uuid::uuid5(Uuid::NAMESPACE_URL, "intake:{$medication->id}:{$slot->getTimestamp()}")->toString());
         }
@@ -55,7 +56,7 @@ class HealthReminderService
 
     private function appointment(Appointment $appointment): void
     {
-        $appointment->client->inform('health.appointment', 'Rendez-vous à venir', "{$appointment->reason}, le ".$appointment->scheduled_at->format('d/m/Y à H:i').'.', ['appointment' => $appointment->id]);
+        $appointment->client->inform(NotificationType::HealthAppointment, 'Rendez-vous à venir', "{$appointment->reason}, le ".$appointment->scheduled_at->format('d/m/Y à H:i').'.', ['appointment' => $appointment->id]);
         $appointment->update(['reminded_at' => now()]);
     }
 
@@ -64,7 +65,7 @@ class HealthReminderService
         [$title, $body] = $item->state() === 'expired'
             ? ['Produit périmé', "{$item->name} est périmé. Rapportez-le à votre pharmacie."]
             : ['Péremption proche', "{$item->name} expire le ".$item->expires_on->format('d/m/Y').'.'];
-        $item->client->inform('health.expiry', $title, $body, ['cabinet_item' => $item->id]);
+        $item->client->inform(NotificationType::HealthExpiry, $title, $body, ['cabinet_item' => $item->id]);
         $item->update(['alerted_at' => now()]);
     }
 

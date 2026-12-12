@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ArticleResource;
 use App\Models\Admin;
 use App\Models\Article;
-use App\Models\PharmacyUser;
+use App\Notifications\NotificationType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -80,21 +80,19 @@ class ArticleController extends Controller
     {
         $article->update(['status' => 'published', 'reports' => 0, 'published_at' => $article->published_at ?? now()]);
         $admin->audit('Conseil publié', "#{$article->id} {$article->title}");
-        $this->inform($article, 'article.published', 'Votre article est publié', $article->title);
+        $this->inform($article, NotificationType::ArticlePublished, 'Votre article est publié', $article->title);
     }
 
     private function remove(Admin $admin, Article $article, string $reason): void
     {
         $article->update(['status' => 'removed']);
         $admin->audit('Conseil retiré', "#{$article->id} {$article->title}", ['reason' => $reason]);
-        $this->inform($article, 'article.removed', "Votre article n'est pas publié", "{$article->title} : {$reason}");
+        $this->inform($article, NotificationType::ArticleRemoved, "Votre article n'est pas publié", "{$article->title} : {$reason}");
     }
 
-    private function inform(Article $article, string $type, string $title, string $body): void
+    private function inform(Article $article, NotificationType $type, string $title, string $body): void
     {
-        PharmacyUser::where('pharmacy_id', $article->pharmacy_id)->where('active', true)->get()
-            ->filter(fn (PharmacyUser $member) => $member->hasRight('art'))
-            ->each(fn (PharmacyUser $member) => $member->inform($type, $title, $body, ['article' => $article->id]));
+        $article->pharmacy?->informTeam('art', $type, $title, $body, ['article' => $article->id]);
     }
 
     private function query(): Builder
