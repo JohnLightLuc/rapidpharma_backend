@@ -41,7 +41,7 @@ class PublicController extends Controller
                 'pharmacy_share' => $reservation['pharmacy_share'],
                 'hold_hours' => $reservation['hold_hours'],
             ],
-            'plans' => collect(Plans::all())->map(fn (array $plan, string $key) => [
+            'plans' => collect(Plans::available())->map(fn (array $plan, string $key) => [
                 'key' => $key,
                 'label' => $plan['label'],
                 'price' => $plan['price'],

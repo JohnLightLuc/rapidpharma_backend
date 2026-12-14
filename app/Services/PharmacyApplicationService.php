@@ -26,6 +26,7 @@ class PharmacyApplicationService
                 $this->attach($pharmacy, $paths);
                 $titulaire = $pharmacy->users()->create(['name' => $data['titulaire'], 'phone' => $phone, 'email' => $email, 'role' => 'titulaire', 'rights' => []])->refresh();
                 $titulaire->log('Inscription déposée', $device);
+                AdminNotifier::notify('kyc', "Nouvelle inscription · {$pharmacy->name}", "Dossier {$pharmacy->code} soumis par {$data['titulaire']}", ['screen' => 'kyc', 'ref' => $pharmacy->code]);
 
                 return $titulaire;
             });
@@ -50,9 +51,10 @@ class PharmacyApplicationService
                 throw new ApiException(422, 'documents_missing', 'Remplacez aussi les autres pièces refusées.', ['documents' => $missing->all()]);
             }
 
-            $old = $pharmacy->documents()->whereIn('type', array_keys($paths))->pluck('path')->all();
+            $old = $pharmacy->documents()->whereIn('type', array_keys($paths))->whereNotNull('path')->pluck('path')->all();
             $this->attach($pharmacy, $paths);
             $pharmacy->update($data + ['status' => 'pending', 'review_note' => null]);
+            AdminNotifier::notify('kyc', "Complément reçu · {$pharmacy->name}", $paths ? count($paths).' pièce'.(count($paths) > 1 ? 's' : '').' envoyée'.(count($paths) > 1 ? 's' : '') : 'Informations corrigées', ['screen' => 'kyc', 'ref' => $pharmacy->code]);
             $titulaire->update($login + (isset($data['titulaire']) ? ['name' => $data['titulaire']] : []));
             $titulaire->log('Dossier complété', $device);
 
@@ -83,7 +85,7 @@ class PharmacyApplicationService
     private function attach(Pharmacy $pharmacy, array $paths): void
     {
         foreach ($paths as $type => $path) {
-            $pharmacy->documents()->updateOrCreate(['type' => $type], ['path' => $path, 'check' => 'pending']);
+            $pharmacy->documents()->updateOrCreate(['type' => $type], ['path' => $path, 'check' => 'pending', 'note' => null]);
         }
     }
 

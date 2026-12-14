@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\WalletTransaction;
+use App\Support\RechargeSettings;
 use App\Support\SearchSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class WalletController extends Controller
             'wallet' => $client->wallet,
             'search_price' => $price,
             'searches_left' => $price > 0 ? intdiv($client->wallet, $price) : null,
-            'recharge' => config('rapidpharma.recharge'), // montants acceptés et opérateurs
+            'recharge' => RechargeSettings::all(), // montants acceptés et opérateurs
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ]);
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CollectionBox;
 use App\Models\GardePlanning;
 use App\Models\Pharmacy;
+use App\Models\Plan;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ class PublicTest extends TestCase
             ->assertJsonPath('data.plans.2.services.2', 'Rappels de médication');
 
         Setting::create(['key' => 'search_price', 'value' => 150]);
-        Setting::create(['key' => 'plans', 'value' => ['annuel' => ['price' => 3500]]]);
+        Plan::where('key', 'annuel')->update(['price' => 3500]);
         $this->getJson(self::URL.'/pricing')->assertJsonPath('data.search_price', 150)->assertJsonPath('data.plans.2.price', 3500)->assertJsonPath('data.plans.0.price', 500);
     }
 

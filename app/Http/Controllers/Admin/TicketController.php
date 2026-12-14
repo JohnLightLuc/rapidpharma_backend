@@ -33,11 +33,22 @@ class TicketController extends Controller
             ->when($data['q'] ?? null, fn ($query, $q) => $query->whereAny(['ref', 'subject', 'linked_ref'], 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->latest('updated_at')->latest('id')->paginate(30)->withQueryString();
 
-        return AdminTicketResource::collection($tickets)->additional(['counts' => [
-            'new' => Ticket::where('status', 'new')->count(),
-            'in_progress' => Ticket::whereIn('status', ['in_progress', 'waiting'])->count(),
-            'unassigned' => Ticket::whereNull('assigned_to')->where('status', '!=', 'closed')->count(),
-        ]]);
+        $byStatus = Ticket::query()->when($data['origin'] ?? null, fn ($query, $origin) => $query->where('origin', $origin))
+            ->when($request->boolean('mine'), fn ($query) => $query->where('assigned_to', $request->user()->id))
+            ->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $answered = Ticket::whereNotNull('first_response_at')->where('created_at', '>=', now()->subDays(30))->get(['created_at', 'first_response_at']);
+
+        return AdminTicketResource::collection($tickets)->additional([
+            'counts' => [
+                'new' => Ticket::where('status', 'new')->count(),
+                'in_progress' => Ticket::whereIn('status', ['in_progress', 'waiting'])->count(),
+                'unassigned' => Ticket::whereNull('assigned_to')->where('status', '!=', 'closed')->count(),
+                'waiting' => Ticket::where('status', 'waiting')->count(),
+            ],
+            // Par état, avec les filtres d'origine et « à moi ».
+            'by_status' => collect(Ticket::STATUSES)->map(fn ($l, $k) => (int) ($byStatus[$k] ?? 0))->all() + ['active' => (int) $byStatus->except('closed')->sum()],
+            'first_response_minutes' => $answered->isEmpty() ? null : (int) round($answered->avg(fn (Ticket $t) => $t->created_at->diffInMinutes($t->first_response_at))),
+        ]);
     }
 
     /** Listes des formulaires, avec les administrateurs à qui un ticket peut être assigné. */

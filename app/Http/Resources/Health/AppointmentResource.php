@@ -18,6 +18,7 @@ class AppointmentResource extends JsonResource
             'remind_before' => $this->remind_at ? (array_search((int) $this->remind_at->diffInHours($this->scheduled_at), Appointment::REMINDERS, true) ?: null) : null,
             'remind_at' => $this->remind_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
+            'attended' => $this->attended, // null : non indiqué
         ];
     }
 }

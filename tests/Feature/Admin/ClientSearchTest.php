@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
+use App\Models\AuditLog;
 use App\Models\Client;
 use App\Models\Pharmacy;
 use App\Models\Search;
@@ -121,6 +122,33 @@ class ClientSearchTest extends TestCase
         $this->admin('lecture');
         $this->getJson(self::URL.'/clients/RP-10001')->assertOk();
         $this->postJson(self::URL.'/clients/RP-10001/credit', ['amount' => 500, 'reason' => 'x'])->assertForbidden();
+    }
+
+    public function test_a_running_search_is_closed_by_the_support(): void
+    {
+        $this->client->update(['wallet' => 0]);
+        $search = $this->search('diffusing', null, ['cost' => 100]);
+
+        $this->postJson(self::URL.'/searches/RQ-1/close')->assertOk()->assertJsonPath('data.status', 'recredited');
+        $this->assertNotNull($search->fresh()->ended_at);
+        $this->assertSame(100, $this->client->fresh()->wallet);
+        $this->postJson(self::URL.'/searches/RQ-1/close')->assertStatus(409)->assertJsonPath('error', 'search_ended');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'Recherche clôturée', 'target' => 'RQ-1']);
+    }
+
+    public function test_the_support_extends_or_cancels_a_subscription_with_a_reason(): void
+    {
+        $this->postJson(self::URL.'/clients/RP-10001/subscription', ['action' => 'extend', 'days' => 7, 'reason' => 'Geste'])->assertStatus(409)->assertJsonPath('error', 'no_subscription');
+        $sub = $this->client->subscriptions()->create(['plan' => 'mensuel', 'price' => 500, 'starts_at' => '2026-12-01', 'ends_at' => '2026-12-31']);
+
+        $this->postJson(self::URL.'/clients/RP-10001/subscription', ['action' => 'extend', 'days' => 7])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson(self::URL.'/clients/RP-10001/subscription', ['action' => 'extend', 'days' => 7, 'reason' => 'Panne'])->assertOk()
+            ->assertJsonPath('data.subscription.ends_at', '2027-01-07');
+        $this->assertSame(1, $this->client->notifications()->count());
+
+        $this->postJson(self::URL.'/clients/RP-10001/subscription', ['action' => 'cancel', 'reason' => 'Doublon'])->assertOk();
+        $this->assertSame('cancelled', $sub->fresh()->status);
+        $this->assertSame(['Abonnement prolongé', 'Abonnement résilié'], AuditLog::orderBy('id')->pluck('action')->all());
     }
 
     private function admin(string $role): void

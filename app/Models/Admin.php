@@ -23,6 +23,7 @@ class Admin extends Authenticatable
     protected function casts(): array
     {
         return [
+            'notification_prefs' => 'array',
             'last_login_at' => 'datetime',
             'invite_expires_at' => 'datetime',
         ];

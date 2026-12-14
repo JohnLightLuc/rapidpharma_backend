@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Models\Search;
+use App\Models\SearchCode;
 use App\Models\SearchDispatch;
 use App\Models\SearchResponse;
+use App\Models\WalletTransaction;
 use App\Notifications\NotificationType;
 use App\Services\SearchService;
+use App\Support\SearchSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +33,7 @@ class SearchController extends Controller
         ]);
         $like = isset($data['q']) ? '%'.addcslashes(str_replace(' ', '', $data['q']), '%_\\').'%' : null;
 
-        $page = Search::with('client', 'code.pharmacy:id,code,name')->withCount('dispatches', 'responses')
+        $page = Search::with('client', 'code.pharmacy:id,code,name')->withCount('dispatches', 'responses')->withMin('responses', 'answer_seconds')
             ->when($like, fn ($q) => $q->where(fn ($w) => $w->where('ref', 'like', $like)->orWhereHas('client', fn ($c) => $c->whereAny(['public_id', 'phone'], 'like', $like))))
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($data['pharmacy'] ?? null, fn ($q, $code) => $q->whereHas('dispatches.pharmacy', fn ($p) => $p->where('code', $code)))
@@ -37,9 +41,31 @@ class SearchController extends Controller
             ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<', now()->parse($d)->addDay()))
             ->latest('id')->paginate(30)->withQueryString();
 
+        $week = now()->subDays(7);
+        $recent = Search::where('created_at', '>=', $week);
+        $codes = SearchCode::where('issued_at', '>=', $week);
+        $dispatched = SearchDispatch::where('created_at', '>=', $week)->count();
+        $times = SearchResponse::where('created_at', '>=', $week)->orderBy('answer_seconds')->pluck('answer_seconds');
+        $recredited = WalletTransaction::where('type', 'recredit')->where('reference', 'like', 'RQ-%')->where('created_at', '>=', $week);
+
         return response()->json([
-            'data' => $page->getCollection()->map(fn (Search $s) => $this->card($s) + ['pharmacies' => $s->dispatches_count, 'responses' => $s->responses_count]),
+            'data' => $page->getCollection()->map(fn (Search $s) => $this->card($s) + [
+                'pharmacies' => $s->dispatches_count, 'responses' => $s->responses_count,
+                'first_answer_seconds' => $s->responses_min_answer_seconds === null ? null : (int) $s->responses_min_answer_seconds,
+            ]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            'counts' => Search::groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status'),
+            // 7 derniers jours.
+            'summary' => [
+                'searches' => (clone $recent)->count(),
+                'codes' => (clone $codes)->count(),
+                'codes_used' => (clone $codes)->whereNotNull('used_at')->count(),
+                'answer_rate' => $dispatched ? (int) round($times->count() / $dispatched * 100) : null,
+                'median_answer_seconds' => $times->isEmpty() ? null : (int) $times[intdiv($times->count(), 2)],
+                'recredited' => (clone $recredited)->count(),
+                'recredited_amount' => (int) (clone $recredited)->sum('amount'),
+                'close_minutes' => SearchSettings::get('response_timeout'),
+            ],
         ]);
     }
 
@@ -49,6 +75,13 @@ class SearchController extends Controller
         $responses = $search->responses->keyBy('pharmacy_id');
 
         return response()->json(['data' => $this->card($search) + [
+            'client_detail' => $search->client->anonymized_at ? null : [
+                'phone' => $search->client->phone,
+                'plan' => $search->client->activeSubscription()?->plan,
+                'searches' => $search->client->searches()->count(),
+            ],
+            'code' => ['code' => $search->code->code, 'issued_at' => $search->code->issued_at->toIso8601String()],
+            'first_answer_at' => $search->responses->min('created_at')?->toIso8601String(),
             'products' => $search->products,
             'has_media' => $search->media_path !== null,
             'media_purged_at' => $search->media_purged_at?->toIso8601String(),
@@ -73,6 +106,19 @@ class SearchController extends Controller
                 'created_at' => $r->created_at->toIso8601String(),
             ]),
         ]]);
+    }
+
+    /** Clôture anticipée : les officines silencieuses sont comptées sans réponse ; sans aucune réponse, le patient est recrédité. */
+    public function close(Request $request, Search $search): JsonResponse
+    {
+        if ($search->ended_at) {
+            throw new ApiException(409, 'search_ended', 'Cette recherche est déjà clôturée.');
+        }
+        $search->update(['closes_at' => now()]);
+        $this->searches->close($search->loadMissing('client', 'code'));
+        $request->user()->audit('Recherche clôturée', $search->ref);
+
+        return $this->show($search->refresh());
     }
 
     public function recredit(Request $request, Search $search): JsonResponse

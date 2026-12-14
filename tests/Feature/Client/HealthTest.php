@@ -140,6 +140,13 @@ class HealthTest extends TestCase
         $this->postJson(self::URL."/appointments/{$soon}/cancel")->assertConflict()->assertJsonPath('state', 'past');
         $this->putJson(self::URL."/appointments/{$soon}", ['type' => 'consultation', 'reason' => 'Corrigé', 'scheduled_at' => '2026-12-10 10:00'])->assertOk()->assertJsonPath('data.reason', 'Corrigé');
         $this->putJson(self::URL."/appointments/{$soon}", ['type' => 'consultation', 'reason' => 'x', 'scheduled_at' => '2026-12-09 10:00'])->assertJsonValidationErrors('scheduled_at');
+
+        // Présence, une fois l'heure passée.
+        $this->putJson(self::URL."/appointments/{$late}/attendance", ['attended' => true])->assertConflict();
+        $this->putJson(self::URL."/appointments/{$soon}/attendance", [])->assertJsonValidationErrors('attended');
+        $this->putJson(self::URL."/appointments/{$soon}/attendance", ['attended' => true])->assertOk()->assertJsonPath('data.attended', true);
+        $this->putJson(self::URL."/appointments/{$soon}/attendance", ['attended' => null])->assertOk()->assertJsonPath('data.attended', null);
+        $this->putJson(self::URL."/appointments/{$soon}/attendance", ['attended' => false])->assertOk()->assertJsonPath('data.attended', false);
     }
 
     public function test_appointment_reminder_follows_changes(): void

@@ -67,6 +67,9 @@ enum NotificationType: string
     /** Abonnement terminé, sans renouvellement. Écran : abonnement. Clé : subscription. */
     case SubscriptionExpired = 'subscription.expired';
 
+    /** Abonnement prolongé ou résilié par l'équipe RapidPharma. Écran : abonnement. Clé : subscription. */
+    case SubscriptionChanged = 'subscription.changed';
+
     /** Export des données prêt à télécharger. Écran : Mes données. Clé : export. */
     case DataExportReady = 'data.export_ready';
 

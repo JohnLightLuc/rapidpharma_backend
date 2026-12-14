@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\Organisme;
+use App\Models\Pharmacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,10 +35,44 @@ class OrganismeController extends Controller
             ->when($status, fn ($q) => $q->whereIn('status', $status === 'to_review' ? ['new', 'dup'] : [$status]))
             ->orderBy('name')->get();
 
+        $byStatus = Organisme::groupBy('status')->selectRaw('status, count(*) as n')->pluck('n', 'status');
+        $ok = Organisme::where('status', 'ok')->withCount('pharmacies', 'clients')->get();
+        $network = Pharmacy::whereIn('status', Pharmacy::VALIDATED);
+        $top = fn (string $key) => $ok->sortByDesc("{$key}_count")->take(5)->filter(fn ($o) => $o->{"{$key}_count"} > 0)
+            ->map(fn (Organisme $o) => ['id' => $o->id, 'name' => $o->sigle ?: $o->name, 'count' => $o->{"{$key}_count"}])->values();
+
         return response()->json([
             'data' => $list->map($this->format(...)),
-            'counts' => ['to_review' => Organisme::whereIn('status', ['new', 'dup'])->count()],
+            'counts' => [
+                'to_review' => ($byStatus['new'] ?? 0) + ($byStatus['dup'] ?? 0),
+                'ok' => $byStatus['ok'] ?? 0,
+                'off' => $byStatus['off'] ?? 0,
+                'all' => $byStatus->sum(),
+            ],
+            'summary' => [
+                'by_type' => $ok->countBy('type'),
+                'pharmacies' => (clone $network)->count(),
+                'pharmacies_with' => (clone $network)->whereHas('organismes')->count(),
+                'coverages' => DB::table('client_organisme')->count(),
+                'top_pharmacies' => $top('pharmacies'),
+                'top_clients' => $top('clients'),
+            ],
         ]);
+    }
+
+    /** Fiche : pharmacies qui l'acceptent ; patients qui en bénéficient, si l'administrateur a accès aux clients. */
+    public function show(Request $request, Organisme $organisme): JsonResponse
+    {
+        $organisme->load('mergedInto:id,name')->loadCount('pharmacies', 'clients');
+
+        return response()->json(['data' => $this->format($organisme) + [
+            'pharmacies_list' => $organisme->pharmacies()->orderBy('name')->get(['pharmacies.code', 'pharmacies.name', 'pharmacies.quartier', 'pharmacies.commune', 'pharmacies.phone', 'pharmacies.status'])
+                ->map(fn (Pharmacy $p) => $p->only('code', 'name', 'quartier', 'commune', 'phone', 'status')),
+            'clients_list' => $request->user()->canRead('clients')
+                ? $organisme->clients()->latest('client_organisme.client_id')->limit(50)->get(['clients.public_id', 'clients.nom', 'clients.prenoms', 'clients.status'])
+                    ->map(fn (Client $c) => ['public_id' => $c->public_id, 'name' => trim($c->prenoms.' '.$c->nom), 'status' => $c->status])
+                : null,
+        ]]);
     }
 
     /** Ajout direct au référentiel, déjà validé. */

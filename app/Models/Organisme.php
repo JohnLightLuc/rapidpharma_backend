@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ApiException;
+use App\Services\AdminNotifier;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,9 @@ class Organisme extends Model
             'declared_by_id' => $by->getKey(),
         ]);
 
+        if ($organisme->wasRecentlyCreated) {
+            AdminNotifier::notify('orgs', "Organisme déclaré · {$organisme->name}", 'À valider avant qu’il soit proposé à tous', ['screen' => 'organismes', 'ref' => (string) $organisme->id]);
+        }
         while ($organisme->status === 'merged' && $organisme->mergedInto) {
             $organisme = $organisme->mergedInto;
         }

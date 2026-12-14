@@ -26,7 +26,11 @@ class SubscriptionService
                 throw new ApiException(409, 'already_subscribed', 'Vous avez déjà un abonnement. Vous pourrez le renouveler à partir du '.$from->format('d/m/Y').'.', ['available_from' => $from->toDateString()]);
             }
 
-            $price = Plans::all()[$plan]['price'];
+            $offer = Plans::all()[$plan];
+            if (! $offer['active']) {
+                throw new ApiException(409, 'plan_unavailable', "Cette formule n'est plus proposée pour le moment.");
+            }
+            $price = $offer['price'];
             $payment = $this->wallet->pay($client, $price, 'subscription', ['plan' => $plan]);
 
             return $client->subscriptions()->create(['plan' => $plan, 'price' => $price, 'starts_at' => $start, 'ends_at' => $end, 'payment_id' => $payment->id])->refresh();

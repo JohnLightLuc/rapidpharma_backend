@@ -32,7 +32,7 @@ class ApplicationController extends Controller
             $member,
             $request->pharmacyData(),
             $safe->has('titulaire_email') ? ['email' => $safe['titulaire_email']] : [],
-            $safe->only(ApplicationRequest::DOCUMENTS),
+            $request->documentFiles(),
             $member->currentAccessToken()->name ?? 'mobile',
         );
 

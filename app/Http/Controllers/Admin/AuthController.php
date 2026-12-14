@@ -39,8 +39,14 @@ class AuthController extends Controller
         $admin->audit('Connexion', $admin->email);
         $expires = now()->addHours(config('rapidpharma.admin.session'));
 
+        $token = $admin->createToken('back office', ['*'], $expires);
+        $token->accessToken->forceFill([
+            'ip' => $request->validated('client_ip') ?? $request->ip(),
+            'user_agent' => mb_substr((string) ($request->validated('client_agent') ?? $request->userAgent()), 0, 255) ?: null,
+        ])->save();
+
         return response()->json(['data' => [
-            'token' => $admin->createToken('back office', ['*'], $expires)->plainTextToken,
+            'token' => $token->plainTextToken,
             'expires_at' => $expires->toIso8601String(),
             'admin' => new AdminResource($admin),
         ]]);

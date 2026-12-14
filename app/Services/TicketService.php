@@ -33,6 +33,7 @@ class TicketService
         return DB::transaction(function () use ($requester, $data, $linked) {
             $ticket = $requester->tickets()->create(['ref' => $this->ref(), 'subject' => $data['subject'], 'category' => $data['category'], 'linked_ref' => $linked])->refresh();
             $ticket->messages()->create(['kind' => 'requester', 'body' => $data['body']]);
+            AdminNotifier::notify('recl', ($data['category'] === 'recredit' ? 'Demande de recrédit' : 'Nouveau ticket').' · '.($requester->name ?? $ticket->ref), "{$ticket->ref} · {$data['subject']}", ['screen' => 'tickets', 'ref' => $ticket->ref]);
 
             return $ticket;
         });

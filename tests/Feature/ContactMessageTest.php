@@ -61,7 +61,7 @@ class ContactMessageTest extends TestCase
         $this->getJson(self::ADMIN.'?status=done')->assertJsonPath('data.*.ref', [$ref]);
         $this->patchJson(self::ADMIN."/{$ref}", ['status' => 'in_progress'])->assertJsonPath('data.handled_at', null);
         $this->assertSame(['Message du site modifié'], AuditLog::distinct()->pluck('action')->all());
-        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.alerts.1', ['key' => 'contact_messages', 'label' => 'Messages du site non traités', 'count' => 1]);
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.alerts.1', ['key' => 'contact_messages', 'label' => 'Messages du site non traités', 'count' => 1, 'hint' => null]);
     }
 
     public function test_lecture_seule_ou_sans_acces(): void

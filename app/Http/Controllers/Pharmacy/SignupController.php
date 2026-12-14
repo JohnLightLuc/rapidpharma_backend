@@ -56,7 +56,7 @@ class SignupController extends Controller
             SignupToken::phone('pharmacy', $request->validated('signup_token')),
             $request->pharmacyData(),
             $request->validated('titulaire_email'),
-            $request->safe()->only(SignupRequest::DOCUMENTS),
+            $request->documentFiles(),
             $device,
         );
 

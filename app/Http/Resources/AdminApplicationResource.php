@@ -2,6 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Requests\Pharmacy\ApplicationRequest;
+use App\Models\AuditLog;
+use App\Models\OfficialPharmacy;
 use App\Models\Pharmacy;
 use App\Models\PharmacyDocument;
 use Illuminate\Http\Request;
@@ -23,8 +26,24 @@ class AdminApplicationResource extends PharmacyApplicationResource
             $this->mergeWhen($detail, fn () => [
                 'titulaire_phone' => $this->titulaireAccount?->phone,
                 'titulaire_email' => $this->titulaireAccount?->email,
-                'documents' => $this->documents->map(fn (PharmacyDocument $document) => $document->only('type', 'check') + ['url' => Storage::temporaryUrl($document->path, now()->addMinutes(15))]),
+                'hours' => $this->hours,
+                'documents' => $this->documents->sortBy(fn (PharmacyDocument $d) => array_search($d->type, ApplicationRequest::DOCUMENTS, true))->values()
+                    ->map(fn (PharmacyDocument $document) => $document->only('type', 'check', 'note') + ($document->path ? [
+                        'url' => Storage::temporaryUrl($document->path, now()->addMinutes(15)),
+                        'name' => basename($document->path),
+                        'size' => rescue(fn () => Storage::size($document->path), null, false),
+                        'uploaded_at' => $document->updated_at?->toIso8601String(),
+                    ] : ['url' => null, 'name' => null, 'size' => null, 'uploaded_at' => null])),
+                'required_documents' => ApplicationRequest::REQUIRED_DOCUMENTS,
+                // Rapprochement avec la liste officielle des officines, par numéro d'autorisation.
+                'official' => ($o = OfficialPharmacy::where('agrement', $this->agrement)->first()) ? $o->only('agrement', 'name', 'commune', 'quartier', 'titulaire') : null,
+                'official_list_size' => OfficialPharmacy::count(),
                 'same_agrement' => Pharmacy::where('agrement', $this->agrement)->whereKeyNot($this->id)->get(['code', 'name', 'status']),
+                // Dépôt du dossier, puis chaque action de RapidPharma inscrite au journal.
+                'history' => collect([['at' => $this->created_at->toIso8601String(), 'label' => 'Inscription soumise par le titulaire', 'by' => null]])
+                    ->concat(AuditLog::with('admin:id,name')->where('target', $this->code)->oldest('id')->limit(30)->get()
+                        ->map(fn (AuditLog $log) => ['at' => $log->created_at->toIso8601String(), 'label' => $log->action.(($log->meta['reason'] ?? null) ? ' : '.$log->meta['reason'] : ''), 'by' => $log->admin?->name]))
+                    ->values(),
             ]),
         ];
     }

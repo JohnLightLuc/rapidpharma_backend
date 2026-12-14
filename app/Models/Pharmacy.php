@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Exceptions\ApiException;
 use App\Notifications\NotificationType;
+use App\Services\AdminNotifier;
+use App\Support\SearchSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,6 +61,19 @@ class Pharmacy extends Model
     }
 
     /** Prévient les membres actifs qui ont le droit $right (tous les membres actifs sans droit précisé), sauf $except. */
+    /** Une requête de plus sans réponse ; au seuil d'alerte, le back office est prévenu une fois. */
+    public static function missedRequests(iterable $ids): void
+    {
+        $ids = collect($ids)->unique()->values();
+        if ($ids->isEmpty()) {
+            return;
+        }
+        static::whereIn('id', $ids)->increment('unanswered_streak'); // RO-25
+        $threshold = SearchSettings::get('unanswered_alert_after');
+        static::whereIn('id', $ids)->where('status', 'active')->where('unanswered_streak', $threshold)->get(['code', 'name', 'unanswered_streak'])
+            ->each(fn (self $p) => AdminNotifier::notify('pharma', "Officine sans réponse · {$p->name}", "{$p->unanswered_streak} requêtes successives sans réponse", ['screen' => 'pharmacies', 'ref' => $p->code]));
+    }
+
     public function informTeam(?string $right, NotificationType $type, string $title, string $body, array $data = [], ?PharmacyUser $except = null): void
     {
         $this->users()->where('active', true)->when($except, fn ($query) => $query->whereKeyNot($except->id))->get()

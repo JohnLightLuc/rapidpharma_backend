@@ -20,7 +20,7 @@ class SubscriptionController extends Controller
         $client = $request->user();
         $current = $client->activeSubscription();
         $plans = [];
-        foreach (Plans::all() as $key => $plan) {
+        foreach (Plans::available() as $key => $plan) {
             $period = $this->subscriptions->period($client, $key);
             $plans[] = [
                 'plan' => $key,

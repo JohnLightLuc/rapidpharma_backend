@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ArticleResource;
 use App\Models\Article;
 use App\Models\Client;
+use App\Services\AdminNotifier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,8 +57,10 @@ class ArticleController extends Controller
 
     public function share(Request $request, int $id): ArticleResource
     {
+        $channel = $request->validate(['channel' => ['nullable', 'in:'.implode(',', Article::SHARE_CHANNELS)]])['channel'] ?? 'other';
         $article = $this->query($request)->findOrFail($id);
         $article->bump('shares');
+        DB::table('article_shares')->insert(['article_id' => $article->id, 'client_id' => ($who = $request->user('sanctum')) instanceof Client ? $who->id : null, 'channel' => $channel, 'created_at' => now()]);
 
         return new ArticleResource($article);
     }
@@ -68,7 +71,12 @@ class ArticleController extends Controller
         $article = Article::visible()->findOrFail($id);
         if (Cache::add("article-report:{$id}:{$request->user()->id}", true, now()->addDays(30))) {
             $article->bump('reports');
-            Article::whereKey($article->id)->where('status', 'published')->toBase()->update(['status' => 'reported']);
+            $reports = $article->reports + 1;
+            if (Article::whereKey($article->id)->where('status', 'published')->toBase()->update(['status' => 'reported'])) {
+                AdminNotifier::notify('content', 'Article signalé', "« {$article->title} »".($article->pharmacy ? ' · '.$article->pharmacy->name : ''), ['screen' => 'content', 'ref' => (string) $article->id]);
+            } elseif (in_array($reports, [3, 5, 10], true)) {
+                AdminNotifier::notify('content', "Article signalé {$reports} fois", "« {$article->title} »", ['screen' => 'content', 'ref' => (string) $article->id]);
+            }
         }
 
         return response()->json(null, 204);

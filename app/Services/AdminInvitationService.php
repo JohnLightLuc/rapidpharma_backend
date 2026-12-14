@@ -11,7 +11,8 @@ use Throwable;
 /** Invitation d'un administrateur, valable 48 h (RG-07). Seule l'empreinte du lien est gardée en base. */
 class AdminInvitationService
 {
-    public function send(Admin $admin): void
+    /** @param ?string $message mot d'accueil de la personne qui invite, ajouté à l'e-mail */
+    public function send(Admin $admin, ?string $message = null): void
     {
         $token = Str::random(48);
         $hours = config('rapidpharma.admin.invitation');
@@ -19,9 +20,10 @@ class AdminInvitationService
 
         $link = rtrim(config('rapidpharma.backoffice_url'), '/')."/invitation/{$token}";
         $role = config("roles.{$admin->role}.label");
+        $note = $message ? "\n\n« ".trim($message).' »' : '';
         try {
             Mail::raw(
-                "Bonjour {$admin->name},\n\nVous êtes invité à rejoindre le back office RapidPharma avec le rôle « {$role} ».\n\nActivez votre compte sous {$hours} h :\n{$link}\n\nSi vous n'attendiez pas cette invitation, ignorez ce message.",
+                "Bonjour {$admin->name},\n\nVous êtes invité à rejoindre le back office RapidPharma avec le rôle « {$role} ».{$note}\n\nActivez votre compte sous {$hours} h :\n{$link}\n\nSi vous n'attendiez pas cette invitation, ignorez ce message.",
                 fn ($mail) => $mail->to($admin->email)->subject('Invitation au back office RapidPharma'),
             );
         } catch (Throwable $e) {

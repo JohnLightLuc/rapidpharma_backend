@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Http\Requests\Pharmacy\ApplicationRequest;
 use App\Models\Admin;
 use App\Models\Pharmacy;
 use App\Notifications\NotificationType;
@@ -13,14 +14,25 @@ use Throwable;
 /** Vérification du dossier d'une pharmacie par RapidPharma (RG-20 à RG-23). */
 class PharmacyReviewService
 {
-    private const LABELS = ['autorisation' => "l'autorisation", 'carte_ordre' => "la carte de l'Ordre", 'facade' => 'la façade'];
+    private const LABELS = ['identite' => "la pièce d'identité du titulaire", 'carte_ordre' => "l'inscription à l'Ordre", 'autorisation' => "l'autorisation d'ouverture",
+        'rccm' => 'le registre du commerce', 'facade' => 'la photo de la façade'];
 
-    public function check(Admin $admin, Pharmacy $pharmacy, string $type, string $check): void
+    /**
+     * Vérifie une pièce. Refusée (`ko`), elle porte le motif montré au titulaire ; une pièce facultative
+     * qu'il n'a pas envoyée peut ainsi être demandée : elle est créée sans fichier.
+     */
+    public function check(Admin $admin, Pharmacy $pharmacy, string $type, string $check, ?string $note = null): void
     {
-        DB::transaction(function () use ($admin, $pharmacy, $type, $check) {
+        DB::transaction(function () use ($admin, $pharmacy, $type, $check, $note) {
             $this->lock($pharmacy, ['pending']);
-            $pharmacy->documents()->where('type', $type)->firstOrFail()->update(['check' => $check]);
-            $admin->audit('Pièce vérifiée', $pharmacy->code, ['type' => $type, 'check' => $check]);
+            $document = $pharmacy->documents()->where('type', $type)->first();
+            if (! $document && $check !== 'ko') {
+                throw new ApiException(404, 'document_missing', "Cette pièce n'a pas été envoyée. Vous pouvez la demander au titulaire.");
+            }
+            $document
+                ? $document->update(['check' => $check, 'note' => $check === 'ko' ? $note : null])
+                : $pharmacy->documents()->create(['type' => $type, 'path' => null, 'check' => 'ko', 'note' => $note]);
+            $admin->audit($document ? 'Pièce vérifiée' : 'Pièce demandée', $pharmacy->code, array_filter(['type' => $type, 'check' => $check, 'reason' => $note]));
         });
     }
 
@@ -53,8 +65,10 @@ class PharmacyReviewService
 
     private function ensureCanBeApproved(Pharmacy $pharmacy): void
     {
-        $valid = $pharmacy->documents()->where('check', 'ok')->pluck('type')->all();
-        if ($missing = array_diff_key(self::LABELS, array_flip($valid))) {
+        // Les trois pièces obligatoires sont conformes, et aucune autre pièce n'est refusée ou à vérifier.
+        $documents = $pharmacy->documents()->pluck('check', 'type');
+        $needed = array_unique([...ApplicationRequest::REQUIRED_DOCUMENTS, ...$documents->keys()->all()]);
+        if ($missing = array_intersect_key(self::LABELS, array_flip(array_filter($needed, fn ($type) => ($documents[$type] ?? null) !== 'ok')))) {
             throw new ApiException(422, 'documents_not_checked', 'Vérifiez d\'abord : '.implode(', ', $missing).'.', ['documents' => array_keys($missing)]);
         }
         if (Pharmacy::where('agrement', $pharmacy->agrement)->whereIn('status', Pharmacy::VALIDATED)->whereKeyNot($pharmacy->id)->exists()) {

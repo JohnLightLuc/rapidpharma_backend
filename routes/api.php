@@ -115,6 +115,7 @@ Route::prefix('client')->name('client.')->group(function () {
 
                 Route::middleware('service:rendez_vous')->group(function () {
                     Route::post('appointments/{id}/cancel', [Client\Health\AppointmentController::class, 'cancel'])->whereNumber('id')->name('appointments.cancel');
+                    Route::put('appointments/{id}/attendance', [Client\Health\AppointmentController::class, 'attendance'])->whereNumber('id')->name('appointments.attendance');
                     Route::post('appointments/{id}/restore', [Client\Health\AppointmentController::class, 'restore'])->whereNumber('id')->name('appointments.restore');
                     Route::apiResource('appointments', Client\Health\AppointmentController::class)->parameter('appointments', 'id')->whereNumber('id');
                 });
@@ -269,10 +270,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin')->group(function () {
             Route::get('me', [Admin\AuthController::class, 'me'])->name('me');
             Route::post('auth/logout', [Admin\AuthController::class, 'logout'])->name('auth.logout');
+            Route::get('profile', [Admin\ProfileController::class, 'show'])->name('profile');
+            Route::patch('profile', [Admin\ProfileController::class, 'update'])->name('profile.update');
+            Route::delete('profile/sessions', [Admin\ProfileController::class, 'revokeOthers'])->name('profile.sessions.others');
+            Route::delete('profile/sessions/{session}', [Admin\ProfileController::class, 'revoke'])->whereNumber('session')->name('profile.sessions.revoke');
+            Route::get('notifications', [Admin\NotificationController::class, 'index'])->name('notifications');
+            Route::post('notifications/read', [Admin\NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::post('notifications/{id}/read', [Admin\NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
         });
 
         // Inscriptions des pharmacies
         Route::get('applications', [Admin\ApplicationController::class, 'index'])->middleware('admin:kyc')->name('applications');
+        Route::get('official-pharmacies', [Admin\OfficialPharmacyController::class, 'show'])->middleware('admin:kyc')->name('official-pharmacies');
+        Route::post('official-pharmacies', [Admin\OfficialPharmacyController::class, 'store'])->middleware('admin:kyc,w')->name('official-pharmacies.store');
         Route::get('applications/{pharmacy:code}', [Admin\ApplicationController::class, 'show'])->middleware('admin:kyc')->name('applications.show');
         Route::middleware('admin:kyc,w')->group(function () {
             Route::put('applications/{pharmacy:code}/documents/{type}', [Admin\ApplicationController::class, 'check'])->name('applications.check');
@@ -288,6 +298,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('pharmacies/{pharmacy:code}/activity', [Admin\PharmacyController::class, 'activity'])->name('pharmacies.activity');
         });
         Route::post('pharmacies/{pharmacy:code}/status', [Admin\PharmacyController::class, 'status'])->middleware('admin:pharmas,w')->name('pharmacies.status');
+        Route::post('pharmacies/{pharmacy:code}/remind', [Admin\PharmacyController::class, 'remind'])->middleware('admin:pharmas,w')->name('pharmacies.remind');
 
         // Planning des gardes, par mois AAAA-MM
         Route::get('garde/{month}', [Admin\GardeController::class, 'show'])->where('month', '20[0-9]{2}-(0[1-9]|1[0-2])')->middleware('admin:garde')->name('garde.show');
@@ -305,6 +316,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:clients,w')->group(function () {
             Route::post('clients/{client:public_id}/status', [Admin\ClientController::class, 'status'])->name('clients.status');
             Route::post('clients/{client:public_id}/credit', [Admin\ClientController::class, 'credit'])->name('clients.credit');
+            Route::post('clients/{client:public_id}/subscription', [Admin\ClientController::class, 'subscription'])->name('clients.subscription');
         });
 
         // Recherches
@@ -313,9 +325,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('searches/{search:ref}', [Admin\SearchController::class, 'show'])->name('searches.show');
         });
         Route::post('searches/{search:ref}/recredit', [Admin\SearchController::class, 'recredit'])->middleware('admin:searches,w')->name('searches.recredit');
+        Route::post('searches/{search:ref}/close', [Admin\SearchController::class, 'close'])->middleware('admin:searches,w')->name('searches.close');
 
         // Organismes : assurances, mutuelles, bons
         Route::get('organismes', [Admin\OrganismeController::class, 'index'])->middleware('admin:orgs')->name('organismes');
+        Route::get('organismes/{organisme}', [Admin\OrganismeController::class, 'show'])->whereNumber('organisme')->middleware('admin:orgs')->name('organismes.show');
         Route::middleware('admin:orgs,w')->group(function () {
             Route::post('organismes', [Admin\OrganismeController::class, 'store'])->name('organismes.store');
             Route::patch('organismes/{organisme}', [Admin\OrganismeController::class, 'update'])->name('organismes.update');
@@ -328,12 +342,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('params', [Admin\ParamsController::class, 'update'])->middleware('admin:params,w')->name('params.update');
 
         // Finances
-        Route::get('subscriptions', Admin\SubscriptionController::class)->middleware('admin:subs')->name('subscriptions');
+        Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->middleware('admin:subs')->name('subscriptions');
+        Route::post('subscriptions/plans', [Admin\SubscriptionController::class, 'storePlan'])->middleware('admin:subs,w')->name('subscriptions.plans.store');
+        Route::patch('subscriptions/plans/{plan}', [Admin\SubscriptionController::class, 'plan'])->middleware('admin:subs,w')->name('subscriptions.plan');
         Route::middleware('admin:pays')->group(function () {
             Route::get('payments', [Admin\PaymentController::class, 'index'])->name('payments');
             Route::get('payments/{payment:ref}', [Admin\PaymentController::class, 'show'])->name('payments.show');
         });
-        Route::get('treasury', Admin\TreasuryController::class)->middleware('admin:treso')->name('treasury');
+        Route::get('treasury', [Admin\TreasuryController::class, 'index'])->middleware('admin:treso')->name('treasury');
+        Route::get('treasury/transactions', [Admin\TreasuryController::class, 'transactions'])->middleware('admin:treso')->name('treasury.transactions');
+        Route::get('treasury/payouts', [Admin\PayoutController::class, 'index'])->middleware('admin:treso')->name('treasury.payouts');
+        Route::middleware('admin:treso,w')->group(function () {
+            Route::post('treasury/payouts', [Admin\PayoutController::class, 'store'])->name('treasury.payouts.store');
+            Route::post('treasury/payouts/{payout:ref}/paid', [Admin\PayoutController::class, 'paid'])->name('treasury.payouts.paid');
+            Route::post('treasury/payouts/{payout:ref}/cancel', [Admin\PayoutController::class, 'cancel'])->name('treasury.payouts.cancel');
+        });
         Route::get('pricing', [Admin\PricingController::class, 'show'])->middleware('admin:tarifs')->name('pricing');
         Route::put('pricing', [Admin\PricingController::class, 'update'])->middleware('admin:tarifs,w')->name('pricing.update');
 

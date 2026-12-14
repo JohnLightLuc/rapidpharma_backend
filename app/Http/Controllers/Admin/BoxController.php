@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Concerns\ShowsBox;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BoxResource;
+use App\Models\BoxDeposit;
 use App\Models\CollectionBox;
 use App\Models\Pharmacy;
 use App\Services\BoxService;
@@ -24,11 +25,23 @@ class BoxController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $boxes = CollectionBox::with('pharmacy')->orderBy('code')->get()->sortByDesc(fn (CollectionBox $box) => $box->fillPercent())->values();
+        // Dépôts depuis la dernière collecte de chaque box.
+        $pending = BoxDeposit::join('collection_boxes', 'collection_boxes.id', '=', 'box_deposits.collection_box_id')
+            ->where(fn ($q) => $q->whereNull('collection_boxes.last_collected_at')->orWhereColumn('box_deposits.scanned_at', '>', 'collection_boxes.last_collected_at'))
+            ->groupBy('box_deposits.collection_box_id')->selectRaw('box_deposits.collection_box_id, count(*) as n')->pluck('n', 'collection_box_id');
+        $boxes->each(fn (CollectionBox $box) => $box->setAttribute('deposits_count', (int) ($pending[$box->id] ?? 0)));
+        $month = BoxDeposit::where('scanned_at', '>=', now()->startOfMonth());
 
         return BoxResource::collection($boxes)->additional(['counts' => [
             'total' => $boxes->count(),
             'active' => $boxes->where('status', 'active')->count(),
+            'inactive' => $boxes->where('status', '!=', 'active')->count(),
             'to_empty' => $boxes->filter(fn (CollectionBox $box) => $box->needsEmptying())->count(),
+        ], 'summary' => [
+            'deposits_month' => (clone $month)->count(),
+            'depositors_month' => (clone $month)->distinct()->count('client_id'),
+            'products_pending' => (int) $boxes->sum('fill'), // depuis la dernière collecte de chaque box
+            'alert_percent' => config('rapidpharma.box.alert'),
         ]]);
     }
 

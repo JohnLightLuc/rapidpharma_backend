@@ -45,12 +45,13 @@ class TicketTest extends TestCase
         $ref = $this->open()->assertCreated()->assertJsonPath('data.status', 'new')->assertJsonPath('data.messages.0.from', 'me')->json('data.ref');
         $this->assertMatchesRegularExpression('/^TK-2612-\d{5}$/', $ref);
 
-        $this->as($this->admin)->getJson(self::ADMIN)->assertOk()->assertJsonPath('counts', ['new' => 1, 'in_progress' => 0, 'unassigned' => 1])->assertJsonPath('data.0.requester.name', 'Aya Kouassi');
+        $this->as($this->admin)->getJson(self::ADMIN)->assertOk()->assertJsonPath('counts', ['new' => 1, 'in_progress' => 0, 'unassigned' => 1, 'waiting' => 0])->assertJsonPath('data.0.requester.name', 'Aya Kouassi');
         $this->postJson(self::ADMIN."/{$ref}/take")->assertOk()->assertJsonPath('data.status', 'in_progress')->assertJsonPath('data.assignee.name', 'Fanta');
         $this->postJson(self::ADMIN."/{$ref}/messages", ['body' => 'Sans choix'])->assertJsonValidationErrors('internal');
         $this->postJson(self::ADMIN."/{$ref}/messages", ['body' => 'Note secrète', 'internal' => true])->assertJsonPath('data.status', 'in_progress')->assertJsonPath('data.first_response_at', null);
         $this->assertSame(0, $this->client->notifications()->count());
         $this->postJson(self::ADMIN."/{$ref}/messages", ['body' => 'Bonjour', 'internal' => false])->assertJsonPath('data.status', 'waiting')->assertJsonPath('data.messages.*.kind', ['requester', 'system', 'note', 'admin']);
+        $this->getJson(self::ADMIN)->assertJsonPath('counts.waiting', 1)->assertJsonPath('by_status.waiting', 1)->assertJsonPath('by_status.active', 1)->assertJsonPath('first_response_minutes', 0);
 
         $seen = $this->as($this->client)->getJson("/api/v1/client/tickets/{$ref}")->assertOk()->assertJsonPath('data.messages.*.from', ['me', 'support']);
         $this->assertStringNotContainsString('secrète', $seen->getContent());

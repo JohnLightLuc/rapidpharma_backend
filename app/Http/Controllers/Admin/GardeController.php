@@ -23,8 +23,9 @@ class GardeController extends Controller
             'weeks' => ['required', 'array'],
             'weeks.*' => ['present', 'array'],
             'weeks.*.*' => ['string', 'max:20'],
+            'reason' => ['nullable', 'string', 'max:200'],
         ], ['weeks.required' => 'Indiquez au moins une semaine.']);
-        $this->plannings->save($request->user(), $month, $data['weeks']);
+        $this->plannings->save($request->user(), $month, $data['weeks'], $data['reason'] ?? null);
 
         return $this->show($month);
     }

@@ -13,6 +13,7 @@ class InviteRequest extends EmailRequest
             'email' => [...parent::rules()['email'], Rule::unique('admins', 'email')],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::in(array_keys(config('roles')))],
+            'message' => ['nullable', 'string', 'max:500'], // ajouté à l'e-mail, jamais enregistré
         ];
     }
 }
