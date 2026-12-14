@@ -22,6 +22,7 @@ class TeamController extends Controller
 
         return TeamMemberResource::collection($members)->additional([
             'rights' => collect(config('rights'))->map(fn (array $right, string $key) => ['key' => $key, 'label' => $right[0]])->values(),
+            'job_titles' => config('rapidpharma.job_titles'),
         ]);
     }
 
@@ -43,9 +44,10 @@ class TeamController extends Controller
         $member = $this->assistant($request, $member);
 
         DB::transaction(function () use ($request, $member) {
+            $before = $member->grantedRights();
             $member->fill($request->validated());
             $actions = array_keys(array_filter([
-                'Membre modifié' => $member->isDirty(['name', 'phone', 'email']),
+                'Membre modifié' => $member->isDirty(['name', 'phone', 'email', 'job_title']),
                 'Droits modifiés' => $member->isDirty('rights'),
                 $member->active ? 'Membre réactivé' : 'Membre désactivé' => $member->isDirty('active'),
             ]));
@@ -56,11 +58,22 @@ class TeamController extends Controller
                 $member->revokeAccess();
             }
             foreach ($actions as $action) {
-                $request->user()->log($action, target: $member->name);
+                $request->user()->log($action, target: $member->name, details: $action === 'Droits modifiés' ? $this->rightsChange($before, $member->grantedRights()) : null);
             }
         });
 
         return new TeamMemberResource($member);
+    }
+
+    /** « ajout de Activité · retrait de Retraits » */
+    private function rightsChange(array $before, array $after): string
+    {
+        $label = fn (array $keys) => implode(', ', array_map(fn (string $key) => config("rights.{$key}.0", $key), $keys));
+
+        return implode(' · ', array_filter([
+            array_diff($after, $before) ? 'ajout de '.$label(array_values(array_diff($after, $before))) : null,
+            array_diff($before, $after) ? 'retrait de '.$label(array_values(array_diff($before, $after))) : null,
+        ]));
     }
 
     /** Son nom reste dans l'historique ; son numéro peut servir dans une autre pharmacie. */

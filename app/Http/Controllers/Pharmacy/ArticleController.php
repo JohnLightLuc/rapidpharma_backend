@@ -77,7 +77,7 @@ class ArticleController extends Controller
             }
             $this->ensureComplete($article, submitted: true);
             $article->update(['status' => 'review']);
-            $member->log('Conseil soumis', target: Str::limit($article->title, 80));
+            $member->log('Conseil soumis', target: Str::limit($article->title, 80), details: $article->title);
         });
     }
 
@@ -89,7 +89,7 @@ class ArticleController extends Controller
                 throw new ApiException(409, 'not_published', "Cet article n'est pas publié.", ['status' => $article->status]);
             }
             $article->update(['status' => 'draft']);
-            $request->user()->log('Conseil dépublié', target: Str::limit($article->title, 80));
+            $request->user()->log('Conseil dépublié', target: Str::limit($article->title, 80), details: $article->title);
         });
     }
 
@@ -97,7 +97,7 @@ class ArticleController extends Controller
     {
         $article = $this->find($request, $id);
         $article->delete();
-        $request->user()->log('Conseil supprimé', target: Str::limit($article->title, 80));
+        $request->user()->log('Conseil supprimé', target: Str::limit($article->title, 80), details: $article->title);
 
         return response()->noContent();
     }

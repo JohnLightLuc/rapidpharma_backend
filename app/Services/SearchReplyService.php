@@ -8,6 +8,7 @@ use App\Models\PharmacyUser;
 use App\Models\Search;
 use App\Models\SearchDispatch;
 use App\Notifications\NotificationType;
+use App\Support\Journal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,7 @@ class SearchReplyService
                 default => 'partial',
             };
 
-            $search->responses()->create([
+            $response = $search->responses()->create([
                 'pharmacy_id' => $dispatch->pharmacy_id,
                 'pharmacy_user_id' => $member->id,
                 'kind' => $kind,
@@ -40,7 +41,7 @@ class SearchReplyService
                 $search->code->update(['used_at' => now()]); // dès la première réponse, le code ne sert plus
             }
             $member->pharmacy->update(['unanswered_streak' => 0]);
-            $member->log('Réponse envoyée', target: $search->ref);
+            $member->log('Réponse envoyée', target: $search->ref, details: '« '.Journal::ANSWERS[$kind].' » · '.Journal::answer($search, $response));
             if ($kind !== 'none') {
                 $search->client->inform(NotificationType::SearchAnswered, $kind === 'all' ? 'Vos produits sont disponibles' : 'Une partie de vos produits est disponible', "{$member->pharmacy->name} a répondu à votre recherche.", ['search' => $search->ref]);
             }
@@ -51,7 +52,7 @@ class SearchReplyService
     {
         $this->handle($member, $dispatch, 'ignored', function (Search $search) use ($member) {
             Pharmacy::missedRequests([$member->pharmacy_id]);
-            $member->log('Requête ignorée', target: $search->ref);
+            $member->log('Requête ignorée', target: $search->ref, details: 'Requête '.$search->code->code.' · '.Journal::products($search->products ?? []));
         });
     }
 

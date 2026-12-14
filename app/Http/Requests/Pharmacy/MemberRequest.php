@@ -29,6 +29,7 @@ class MemberRequest extends FormRequest
             'email' => ['bail', 'nullable', 'string', 'email', 'max:190', $free('email')],
             'rights' => ['present', 'array', 'list'],
         ];
+        $rules['job_title'] = ['nullable', 'string', 'max:60'];
         if ($this->isMethod('PATCH')) {
             $rules = array_map(fn (array $rule) => ['sometimes', ...$rule], $rules) + ['active' => ['sometimes', 'required', 'boolean']];
         }

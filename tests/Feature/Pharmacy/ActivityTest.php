@@ -58,7 +58,8 @@ class ActivityTest extends TestCase
         $this->assertSame(['codes' => 2, 'requests' => 3, 'responses' => 2, 'responses_all' => 1, 'response_rate' => 67, 'answer_seconds' => 90, 'reservations' => 3, 'pickups' => 1, 'fees' => 120], $data['figures']);
         $this->assertSame(['codes' => 100, 'requests' => 200, 'responses' => null, 'responses_all' => null, 'response_rate' => null, 'answer_seconds' => null, 'reservations' => null, 'pickups' => null, 'fees' => null], $data['changes']);
         $this->assertCount(12, $data['chart']);
-        $this->assertSame(['label' => '8h', 'from' => '2026-12-08T08:00:00+00:00', 'value' => 2], $data['chart'][4]);
+        // Le survol d'une barre détaille les réponses, le délai et les codes de la tranche.
+        $this->assertSame(['label' => '8h', 'from' => '2026-12-08T08:00:00+00:00', 'value' => 2, 'answered' => 2, 'all' => 1, 'partial' => 1, 'none' => 0, 'answer_seconds' => 90, 'codes' => 1], $data['chart'][4]);
         $this->assertSame(3, array_sum(array_column($data['chart'], 'value')));
     }
 
@@ -93,6 +94,41 @@ class ActivityTest extends TestCase
         $this->as($awa)->getJson(self::URL.'/dashboard')->assertOk()
             ->assertJsonPath('data.requests', 4)->assertJsonPath('data.reservations', null)->assertJsonPath('data.conversations', null);
         $this->getJson(self::URL.'/activity')->assertForbidden()->assertJsonPath('error', 'right_missing');
+    }
+
+    public function test_activity_splits_the_figures_by_member(): void
+    {
+        $awa = $this->pharmacy->users()->create(['name' => 'Awa', 'phone' => '0700000002', 'role' => 'assistant', 'job_title' => 'Caissier', 'rights' => ['activity']])->refresh();
+        SearchResponse::query()->where('pharmacy_id', $this->pharmacy->id)->orderBy('id')->limit(2)->get()->each(fn (SearchResponse $r, int $i) => $r->update(['pharmacy_user_id' => $i ? $awa->id : $this->titulaire->id]));
+        SearchCode::where('pharmacy_id', $this->pharmacy->id)->update(['issued_by' => $awa->id]);
+        $awa->log('Code remis au comptoir', 'web', 'K1');
+
+        $members = collect($this->as($this->titulaire)->getJson(self::URL.'/activity?period=day')->assertOk()->json('data.members'))->keyBy('name');
+
+        $this->assertSame(['Dr', 'Awa'], $members->keys()->all()); // le titulaire d'abord
+        $this->assertSame(['job_title' => 'Caissier', 'codes' => 2, 'responses' => 1, 'answer_seconds' => 120], array_intersect_key($members['Awa'], array_flip(['codes', 'responses', 'answer_seconds', 'job_title'])));
+        $this->assertSame(['codes' => 0, 'responses' => 1, 'answer_seconds' => 60], array_intersect_key($members['Dr'], array_flip(['codes', 'responses', 'answer_seconds'])));
+        $this->assertSame('2026-12-08T15:30:00+00:00', $members['Awa']['last_action_at']);
+    }
+
+    public function test_journal_filters_by_member_and_category(): void
+    {
+        $awa = $this->pharmacy->users()->create(['name' => 'Awa', 'phone' => '0700000002', 'role' => 'assistant', 'rights' => []])->refresh();
+        $this->titulaire->log('Code remis au comptoir', 'web', 'K1', 'K1 · au comptoir');
+        $awa->log('Retrait validé', 'mobile', 'RB9 X07', 'RB9 X07 · encaissé 5 200 FCFA par Wave');
+        $this->travel(1)->minutes();
+        $awa->log('Prise en charge ajoutée', 'web', 'MCI');
+        $this->pharmacy('OFF-0003')->users()->create(['name' => 'Autre', 'phone' => '0700000009', 'role' => 'titulaire', 'rights' => []])->log('Membre ajouté', 'web');
+
+        $this->as($this->titulaire)->getJson(self::URL.'/activity/journal')->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0', ['id' => 3, 'action' => 'Prise en charge ajoutée', 'category' => 'agrements', 'target' => 'MCI', 'details' => null, 'device' => 'web', 'member' => ['id' => $awa->id, 'name' => 'Awa'], 'at' => '2026-12-08T15:31:00+00:00'])
+            ->assertJsonPath('filters.retraits', 'Mises de côté');
+        $this->getJson(self::URL.'/activity/journal?member='.$awa->id.'&category=retraits')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.details', 'RB9 X07 · encaissé 5 200 FCFA par Wave');
+        $this->getJson(self::URL.'/activity/journal?category=connexion')->assertUnprocessable();
+
+        $this->as($awa)->getJson(self::URL.'/activity/journal')->assertForbidden();
     }
 
     private function request(string $at, ?array $response = null, ?string $reservation = null, ?Pharmacy $pharmacy = null): SearchResponse|SearchDispatch

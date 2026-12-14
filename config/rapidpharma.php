@@ -71,6 +71,9 @@ return [
     // Adresse du back office, pour le lien des invitations.
     'backoffice_url' => env('BACKOFFICE_URL', 'http://localhost:8001'),
 
+    // Intitulés de poste proposés pour l'équipe d'une officine ; le rôle reste titulaire ou assistant.
+    'job_titles' => ['Assistant', 'Assistante', 'Pharmacien adjoint', 'Préparateur en pharmacie', 'Caissier', 'Stagiaire'],
+
     // Services qu'une pharmacie peut proposer.
     'services' => [
         'tension' => 'Tension artérielle',

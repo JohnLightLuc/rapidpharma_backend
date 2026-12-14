@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Article;
+use App\Models\ConversationMessage;
 use App\Models\Pharmacy;
+use App\Models\PharmacyActivity;
 use App\Models\PharmacyUser;
 use App\Models\Reservation;
 use App\Models\SearchCode;
@@ -35,7 +38,40 @@ class PharmacyStatsService
             'figures' => $current,
             'changes' => collect($current)->map(fn ($value, $key) => $this->change($value, $previous[$key]))->all(),
             'chart' => $this->chart($pharmacy, $period, $from, $now),
+            'members' => $this->members($pharmacy, $from, $now),
         ];
+    }
+
+    /** Part de chaque membre sur la période ; les membres retirés n'apparaissent plus. */
+    private function members(Pharmacy $pharmacy, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $count = fn (Builder $query, string $user, string $column = 'created_at') => $query->where('pharmacy_id', $pharmacy->id)->whereBetween($column, [$from, $to])
+            ->whereNotNull($user)->groupBy($user)->selectRaw("{$user} as member, count(*) as total")->pluck('total', 'member');
+        $codes = $count(SearchCode::query(), 'issued_by', 'issued_at');
+        $responses = $count(SearchResponse::query(), 'pharmacy_user_id');
+        $delays = SearchResponse::where('pharmacy_id', $pharmacy->id)->whereBetween('created_at', [$from, $to])->whereNotNull('pharmacy_user_id')
+            ->groupBy('pharmacy_user_id')->selectRaw('pharmacy_user_id as member, avg(answer_seconds) as delay')->pluck('delay', 'member');
+        $pickups = $count(Reservation::query()->where('status', 'picked'), 'picked_by', 'picked_at');
+        $messages = ConversationMessage::query()->whereHas('conversation', fn ($conversation) => $conversation->where('pharmacy_id', $pharmacy->id))
+            ->where('from', 'pharmacy')->whereBetween('created_at', [$from, $to])->whereNotNull('pharmacy_user_id')
+            ->groupBy('pharmacy_user_id')->selectRaw('pharmacy_user_id as member, count(*) as total')->pluck('total', 'member');
+        $articles = $count(Article::query()->whereNotNull('published_at'), 'pharmacy_user_id', 'published_at');
+        $last = PharmacyActivity::where('pharmacy_id', $pharmacy->id)->groupBy('pharmacy_user_id')->selectRaw('pharmacy_user_id as member, max(created_at) as at')->pluck('at', 'member');
+
+        return $pharmacy->users()->orderByRaw("role = 'titulaire' desc")->orderBy('name')->get()->map(fn (PharmacyUser $member) => [
+            'id' => $member->id,
+            'name' => $member->name,
+            'role' => $member->role,
+            'job_title' => $member->job_title,
+            'active' => $member->active,
+            'codes' => (int) ($codes[$member->id] ?? 0),
+            'responses' => (int) ($responses[$member->id] ?? 0),
+            'answer_seconds' => isset($delays[$member->id]) ? (int) round($delays[$member->id]) : null,
+            'pickups' => (int) ($pickups[$member->id] ?? 0),
+            'messages' => (int) ($messages[$member->id] ?? 0),
+            'articles' => (int) ($articles[$member->id] ?? 0),
+            'last_action_at' => isset($last[$member->id]) ? CarbonImmutable::parse($last[$member->id])->toIso8601String() : null,
+        ])->all();
     }
 
     /** Accueil : chiffres du jour et ce qui attend l'équipe, selon les droits du membre. */
@@ -85,28 +121,43 @@ class PharmacyStatsService
     }
 
     /** Requêtes reçues : par tranche de 2 h pour la journée, par jour sinon. */
+    /**
+     * Requêtes reçues par tranche (2 h sur une journée, sinon par jour), avec le détail affiché au survol :
+     * réponses par type, délai moyen et codes remis.
+     */
     private function chart(Pharmacy $pharmacy, string $period, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $times = SearchDispatch::where('pharmacy_id', $pharmacy->id)->whereBetween('created_at', [$from, $to])->pluck('created_at');
-
-        if ($period === 'day') {
-            $bars = array_fill(0, 12, 0);
-            foreach ($times as $time) {
-                $bars[intdiv($time->hour, 2)]++;
-            }
-
-            return array_map(fn (int $slot) => ['label' => ($slot * 2).'h', 'from' => $from->addHours($slot * 2)->toIso8601String(), 'value' => $bars[$slot]], array_keys($bars));
-        }
-
+        $slot = $period === 'day' ? fn ($time) => intdiv($time->hour, 2) : fn ($time) => $time->toDateString();
         $bars = [];
-        for ($day = $from; $day <= $to; $day = $day->addDay()) {
-            $bars[$day->toDateString()] = 0;
+        if ($period === 'day') {
+            foreach (range(0, 11) as $i) {
+                $bars[$i] = ['label' => ($i * 2).'h', 'from' => $from->addHours($i * 2)->toIso8601String()];
+            }
+        } else {
+            for ($day = $from; $day <= $to; $day = $day->addDay()) {
+                $bars[$day->toDateString()] = ['label' => $day->toDateString(), 'from' => $day->toDateString()];
+            }
         }
-        foreach ($times as $time) {
-            $bars[$time->toDateString()]++;
+        $bars = array_map(fn (array $bar) => $bar + ['value' => 0, 'answered' => 0, 'all' => 0, 'partial' => 0, 'none' => 0, 'answer_seconds' => null, 'codes' => 0], $bars);
+
+        foreach (SearchDispatch::where('pharmacy_id', $pharmacy->id)->whereBetween('created_at', [$from, $to])->pluck('created_at') as $time) {
+            $bars[$slot($time)]['value']++;
+        }
+        $delays = [];
+        foreach (SearchResponse::where('pharmacy_id', $pharmacy->id)->whereBetween('created_at', [$from, $to])->get(['created_at', 'kind', 'answer_seconds']) as $response) {
+            $key = $slot($response->created_at);
+            $bars[$key]['answered']++;
+            $bars[$key][$response->kind]++;
+            $delays[$key][] = $response->answer_seconds;
+        }
+        foreach ($delays as $key => $list) {
+            $bars[$key]['answer_seconds'] = (int) round(array_sum($list) / count($list));
+        }
+        foreach (SearchCode::where('pharmacy_id', $pharmacy->id)->whereBetween('issued_at', [$from, $to])->pluck('issued_at') as $time) {
+            $bars[$slot($time)]['codes']++;
         }
 
-        return array_map(fn (string $date, int $value) => ['label' => $date, 'from' => $date, 'value' => $value], array_keys($bars), $bars);
+        return array_values($bars);
     }
 
     /** Évolution en %, null sans point de comparaison. */

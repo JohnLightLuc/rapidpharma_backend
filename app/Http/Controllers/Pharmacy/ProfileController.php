@@ -97,6 +97,6 @@ class ProfileController extends Controller
     private function stamp(PharmacyUser $member, string $action, Organisme $organisme): void
     {
         $member->pharmacy->update(['organismes_updated_at' => now(), 'organismes_updated_by' => $member->id]);
-        $member->log($action, target: $organisme->name);
+        $member->log($action, target: $organisme->name, details: ($action === 'Prise en charge ajoutée' ? 'Ajout de ' : 'Retrait de ').$organisme->name);
     }
 }

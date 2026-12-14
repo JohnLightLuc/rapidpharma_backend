@@ -18,13 +18,13 @@ class SearchCodeService
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans 0/O ni 1/I
 
     /** Sans patient : code montré au comptoir. Avec un patient : code envoyé dans son application, utilisable par lui seul. */
-    public function issue(PharmacyUser $member, ?Client $client = null): SearchCode
+    public function issue(PharmacyUser $member, ?Client $client = null, ?string $proposed = null): SearchCode
     {
         $member->pharmacy->ensureActive();
 
-        return DB::transaction(function () use ($member, $client) {
+        return DB::transaction(function () use ($member, $client, $proposed) {
             $code = SearchCode::create([
-                'code' => $this->draw(),
+                'code' => $this->free($proposed) ?? $this->draw(),
                 'pharmacy_id' => $member->pharmacy_id,
                 'channel' => $client ? 'notification' : 'comptoir',
                 'client_id' => $client?->id,
@@ -32,7 +32,7 @@ class SearchCodeService
                 'issued_at' => now(),
                 'expires_at' => now()->addHours((int) SearchSettings::get('code_validity_hours')),
             ])->refresh();
-            $member->log($client ? 'Code envoyé par notification' : 'Code remis au comptoir', target: $client ? "{$code->code} → {$client->public_id}" : $code->code);
+            $member->log($client ? 'Code envoyé par notification' : 'Code remis au comptoir', target: $client ? "{$code->code} → {$client->public_id}" : $code->code, details: $code->code.' · '.($client ? 'à '.$client->maskedPhone() : 'au comptoir'));
             $client?->inform(NotificationType::SearchCode, 'Votre code de recherche', "{$member->pharmacy->name} vous a remis le code {$code->code}.", ['code' => $code->code, 'expires_at' => $code->expires_at->toIso8601String()]);
 
             return $code;
@@ -74,6 +74,23 @@ class SearchCodeService
         $raw = preg_replace('/[^A-Z0-9]/', '', strtoupper($value));
 
         return substr($raw, 0, 3).' '.substr($raw, 3);
+    }
+
+    /** Code affiché à l'écran avant la remise ; il n'est réservé qu'au clic sur « Code remis ». */
+    public function draft(): string
+    {
+        return $this->draw();
+    }
+
+    /** Le code proposé, s'il a le bon format et n'a jamais servi. */
+    private function free(?string $proposed): ?string
+    {
+        if ($proposed === null || ! preg_match('/^['.self::ALPHABET.']{6}$/', $raw = preg_replace('/[^A-Z0-9]/', '', strtoupper($proposed)))) {
+            return null;
+        }
+        $code = self::normalize($raw);
+
+        return SearchCode::where('code', $code)->exists() ? null : $code;
     }
 
     private function draw(): string

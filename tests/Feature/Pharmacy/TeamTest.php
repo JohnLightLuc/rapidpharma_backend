@@ -71,6 +71,15 @@ class TeamTest extends TestCase
         $this->as($this->titulaire)->patchJson($url, ['active' => true])->assertOk();
         $this->withFresh($token)->getJson('/api/v1/pharmacy/me')->assertOk();
         $this->assertSame(['Droits modifiés', 'Membre désactivé', 'Membre réactivé'], $this->pharmacy->activities()->orderBy('id')->pluck('action')->all());
+        $this->assertSame(['category' => 'equipe', 'details' => 'ajout de Profil & garde · retrait de Remise de codes, Équipe'], $this->pharmacy->activities()->orderBy('id')->first()->only('category', 'details'));
+    }
+
+    public function test_member_job_title_is_free_text_from_a_suggested_list(): void
+    {
+        $this->as($this->titulaire)->getJson(self::URL)->assertOk()->assertJsonPath('job_titles.2', 'Pharmacien adjoint');
+        $this->patchJson(self::URL."/{$this->yao->id}", ['job_title' => 'Préparateur en pharmacie'])->assertOk()->assertJsonPath('data.job_title', 'Préparateur en pharmacie')->assertJsonPath('data.role', 'assistant');
+        $this->patchJson(self::URL."/{$this->yao->id}", ['job_title' => str_repeat('a', 61)])->assertJsonValidationErrors('job_title');
+        $this->assertSame('Membre modifié', $this->pharmacy->activities()->latest('id')->value('action'));
     }
 
     public function test_replacing_a_phone_closes_access_and_cancels_codes(): void
