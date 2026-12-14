@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\Organisme;
 use App\Models\Pharmacy;
+use App\Models\PharmacyActivity;
 use App\Models\PharmacyUser;
 use App\Models\Product;
 use App\Models\Search;
@@ -54,6 +55,19 @@ class SearchTest extends TestCase
         $this->travel(25)->hours();
         $this->as($this->client)->postJson('/api/v1/client/codes/check', ['code' => $code])->assertJsonPath('error', 'code_expired');
         $this->as($this->issuer)->getJson('/api/v1/pharmacy/codes')->assertJsonPath('data.0.state', 'expired')->assertJsonPath('data.0.issued_by', 'Dr OFF-0001');
+    }
+
+    public function test_counter_screen_shows_a_draft_and_issues_it_if_still_free(): void
+    {
+        $draft = $this->as($this->issuer)->getJson('/api/v1/pharmacy/codes/draft')->assertOk()->json('data.code');
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{3} [A-HJ-NP-Z2-9]{3}$/', $draft);
+        $this->assertSame(0, SearchCode::count()); // rien n'est réservé avant la remise
+
+        $this->postJson('/api/v1/pharmacy/codes', ['code' => strtolower(str_replace(' ', '', $draft))])->assertCreated()->assertJsonPath('data.code', $draft);
+        $again = $this->postJson('/api/v1/pharmacy/codes', ['code' => $draft])->assertCreated()->json('data.code'); // pris entre-temps : un autre est tiré
+        $this->assertNotSame($draft, $again);
+        $this->assertNotSame('AB1 0OI', $this->postJson('/api/v1/pharmacy/codes', ['code' => 'AB1 0OI'])->json('data.code')); // 0, O, 1 et I ne sont pas tirés
+        $this->assertSame([$draft.' · au comptoir'], PharmacyActivity::orderBy('id')->limit(1)->pluck('details')->all());
     }
 
     public function test_code_is_sent_to_a_patient_who_is_the_only_one_able_to_use_it(): void

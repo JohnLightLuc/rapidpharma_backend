@@ -22,7 +22,13 @@ class CodeController extends Controller
     /** Au comptoir : code à montrer ou à dicter. */
     public function store(Request $request): JsonResponse
     {
-        return (new SearchCodeResource($this->codes->issue($request->user())))->response()->setStatusCode(201);
+        return (new SearchCodeResource($this->codes->issue($request->user(), proposed: $this->proposed($request))))->response()->setStatusCode(201);
+    }
+
+    /** Code à montrer avant la remise : « Nouveau code » en tire un autre, rien n'est réservé. */
+    public function draft(): JsonResponse
+    {
+        return response()->json(['data' => ['code' => $this->codes->draft()]]);
     }
 
     /** Identité à vérifier avant l'envoi : prénom, initiale et fin du numéro seulement (RO-33). */
@@ -42,7 +48,13 @@ class CodeController extends Controller
     {
         $client = $this->codes->findClient($this->query($request));
 
-        return (new SearchCodeResource($this->codes->issue($request->user(), $client)))->response()->setStatusCode(201);
+        return (new SearchCodeResource($this->codes->issue($request->user(), $client, $this->proposed($request))))->response()->setStatusCode(201);
+    }
+
+    /** Le code affiché ; s'il a été pris entre-temps, un autre est tiré et renvoyé. */
+    private function proposed(Request $request): ?string
+    {
+        return $request->validate(['code' => ['nullable', 'string', 'max:10']])['code'] ?? null;
     }
 
     private function query(Request $request): string

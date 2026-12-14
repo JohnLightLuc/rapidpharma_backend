@@ -82,6 +82,7 @@ class DemoSeeder extends Seeder
         $this->articleShares($clients);
         $this->attendance();
         $this->adminNotifications();
+        $this->call(PharmacySpaceSeeder::class);
         foreach ($clients as $i => $client) {
             $client->organismes()->sync(Organisme::where('status', 'ok')->orderBy('id')->skip($i % 4)->take(1 + $i % 3)->pluck('id'));
         }

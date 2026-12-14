@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Search;
 use App\Models\SearchResponse;
 use App\Notifications\NotificationType;
+use App\Support\Journal;
 use App\Support\ReservationSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,7 @@ class ReservationService
         $member->pharmacy->ensureActive();
         $this->change($reservation, 'to_confirm', function () use ($member, $reservation) {
             $reservation->update(['status' => 'to_pickup', 'confirmed_at' => now()]);
-            $member->log('Mise de côté confirmée', target: $reservation->pickup_code);
+            $member->log('Mise de côté confirmée', target: $reservation->pickup_code, details: Journal::reservation($reservation));
             $reservation->client->inform(NotificationType::ReservationConfirmed, 'Produits mis de côté', "{$member->pharmacy->name} garde vos produits. Code de retrait : {$reservation->pickup_code}.", $this->link($reservation) + ['expires_at' => $reservation->expires_at->toIso8601String()]);
         });
     }
@@ -104,7 +105,7 @@ class ReservationService
     {
         $this->change($reservation, 'to_confirm', function () use ($member, $reservation, $reason) {
             $reservation->update(['status' => 'refused', 'refused_at' => now(), 'refusal_reason' => $reason]);
-            $member->log('Mise de côté refusée', target: $reservation->pickup_code);
+            $member->log('Mise de côté refusée', target: $reservation->pickup_code, details: Journal::reservation($reservation).' · '.$reason);
             $this->refund($reservation);
             $reservation->client->inform(NotificationType::ReservationRefused, 'Réservation refusée', "{$member->pharmacy->name} : {$reason}".$this->refundText($reservation), $this->link($reservation));
         });
@@ -127,7 +128,7 @@ class ReservationService
         $reservation = $this->findForPickup($member, $code);
         $this->change($reservation, 'to_pickup', function () use ($member, $reservation, $counterPayment) {
             $reservation->update(['status' => 'picked', 'picked_at' => now(), 'picked_by' => $member->id, 'counter_payment' => $counterPayment, 'prescription_checked' => true]);
-            $member->log('Retrait validé', target: $reservation->pickup_code);
+            $member->log('Retrait validé', target: $reservation->pickup_code, details: $reservation->pickup_code.' · encaissé '.Journal::fcfa($reservation->total_counter).' '.Journal::PAYMENTS[$counterPayment]);
             $reservation->client->inform(NotificationType::ReservationPicked, 'Produits retirés', "Donnez votre avis sur {$member->pharmacy->name}.", $this->link($reservation));
         });
 

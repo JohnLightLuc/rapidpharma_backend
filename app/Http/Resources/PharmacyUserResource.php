@@ -17,6 +17,7 @@ class PharmacyUserResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
             'role' => $this->role,
+            'job_title' => $this->job_title,
             'rights' => $this->grantedRights(),
             'pharmacy' => [
                 'code' => $this->pharmacy->code,
@@ -24,6 +25,8 @@ class PharmacyUserResource extends JsonResource
                 'status' => $this->pharmacy->status,
                 'review_note' => $this->pharmacy->review_note,
                 'available' => $this->pharmacy->available,
+                'commune' => $this->pharmacy->commune,
+                'quartier' => $this->pharmacy->quartier,
             ],
         ];
     }

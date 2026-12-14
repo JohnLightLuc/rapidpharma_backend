@@ -17,6 +17,7 @@ class TeamMemberResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
             'role' => $this->role,
+            'job_title' => $this->job_title,
             'rights' => $this->grantedRights(),
             'active' => $this->active,
             'last_login_at' => $this->last_login_at?->toIso8601String(),

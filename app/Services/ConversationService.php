@@ -11,6 +11,7 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
 use App\Notifications\NotificationType;
 use App\Support\Geo;
+use App\Support\Journal;
 use App\Support\Photo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,6 +57,10 @@ class ConversationService
                     'attachment_path' => $path,
                     'attachment_kind' => $path ? $message['kind'] : null,
                 ]);
+                // Le journal garde une ligne par réponse au patient, pas une par message.
+                if ($from instanceof PharmacyUser && $conversation->messages()->latest('id')->skip(1)->value('from') !== 'pharmacy') {
+                    $from->log('Discussion répondue', target: "#{$conversation->id}", details: Journal::conversation($conversation));
+                }
                 $unread = $from instanceof Client ? 'unread_pharmacy' : 'unread_client';
                 if ($conversation->$unread === 0) {
                     $this->inform($conversation, $from); // une seule notification pour plusieurs messages non lus
@@ -96,7 +101,7 @@ class ConversationService
             $prescriptions = $conversation->messages()->where('attachment_kind', 'ordonnance')->whereNotNull('attachment_path');
             $files = $prescriptions->pluck('attachment_path')->all();
             $prescriptions->update(['attachment_path' => null]);
-            $by->log('Discussion clôturée', target: "#{$conversation->id}");
+            $by->log('Discussion clôturée', target: "#{$conversation->id}", details: Journal::conversation($conversation));
             $this->broadcast($conversation, ConversationChanged::CLOSED);
 
             return $files;
@@ -110,7 +115,7 @@ class ConversationService
             $this->lock($conversation);
             $this->ensure($conversation, 'closed');
             $conversation->update(['status' => 'open', 'closed_at' => null, 'closed_by' => null]);
-            $by->log('Discussion rouverte', target: "#{$conversation->id}");
+            $by->log('Discussion rouverte', target: "#{$conversation->id}", details: Journal::conversation($conversation));
             $this->broadcast($conversation, ConversationChanged::REOPENED);
         });
     }

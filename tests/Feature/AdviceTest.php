@@ -172,6 +172,10 @@ class AdviceTest extends TestCase
         $this->getJson(self::CLIENT."/conversations/{$id}")->assertJsonPath('data.messages.2.author', 'Dr OFF-0141')->assertJsonPath('data.messages.0.read', true);
         $notification = $this->client->notifications()->sole();
         $this->assertStringNotContainsString('jamais', json_encode($notification->data));
+
+        // Une ligne de journal par réponse au patient, pas une par message.
+        $this->as($this->member)->postJson(self::PRO."/conversations/{$id}/messages", ['body' => 'Et buvez de l\'eau'])->assertOk();
+        $this->assertSame(['Discussion répondue'], $this->member->pharmacy->activities()->where('category', 'discussions')->pluck('action')->all());
     }
 
     public function test_closing_deletes_prescriptions_and_blocks_messages(): void

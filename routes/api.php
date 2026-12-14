@@ -199,9 +199,11 @@ Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
 
         Route::get('dashboard', [Pharmacy\ActivityController::class, 'dashboard'])->middleware('right:home')->name('dashboard');
         Route::get('activity', [Pharmacy\ActivityController::class, 'show'])->middleware('right:activity')->name('activity');
+        Route::get('activity/journal', [Pharmacy\ActivityController::class, 'journal'])->middleware('right:activity')->name('activity.journal');
 
         Route::middleware('right:codes')->group(function () {
             Route::get('codes', [Pharmacy\CodeController::class, 'index'])->name('codes');
+            Route::get('codes/draft', [Pharmacy\CodeController::class, 'draft'])->name('codes.draft');
             Route::post('codes', [Pharmacy\CodeController::class, 'store'])->name('codes.store');
             Route::post('codes/lookup', [Pharmacy\CodeController::class, 'lookup'])->middleware('throttle:client-lookup')->name('codes.lookup');
             Route::post('codes/send', [Pharmacy\CodeController::class, 'send'])->middleware('throttle:client-lookup')->name('codes.send');

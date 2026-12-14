@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 /** Membre d'équipe d'une pharmacie. Même compte sur le web et sur l'application mobile. */
@@ -41,10 +42,18 @@ class PharmacyUser extends Authenticatable
     }
 
     /** Journal d'activité de la pharmacie ; $device : web ou mobile, par défaut l'appareil connecté. */
-    public function log(string $action, ?string $device = null, ?string $target = null): void
+    public function log(string $action, ?string $device = null, ?string $target = null, ?string $details = null): void
     {
         $device ??= $this->currentAccessToken()->name ?? 'mobile';
-        PharmacyActivity::create(['pharmacy_id' => $this->pharmacy_id, 'pharmacy_user_id' => $this->id, 'action' => $action, 'target' => $target, 'device' => $device]);
+        PharmacyActivity::create([
+            'pharmacy_id' => $this->pharmacy_id,
+            'pharmacy_user_id' => $this->id,
+            'action' => $action,
+            'category' => PharmacyActivity::categoryOf($action),
+            'target' => $target,
+            'details' => $details === null ? null : Str::limit($details, 250),
+            'device' => $device,
+        ]);
     }
 
     /** Ferme les connexions ouvertes et annule les codes déjà envoyés. */
