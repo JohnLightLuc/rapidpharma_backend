@@ -46,7 +46,13 @@ class ArticleController extends Controller
         };
 
         return ArticleResource::collection($query->paginate(20)->withQueryString())
-            ->additional(['counts' => collect(self::STATUSES)->mapWithKeys(fn (string $key) => [$key => (int) ($counts[$key] ?? 0)])]);
+            ->additional([
+                'counts' => collect(self::STATUSES)->mapWithKeys(fn (string $key) => [$key => (int) ($counts[$key] ?? 0)])->put('all', (int) $counts->sum()),
+                // Partages cumulés des articles en ligne, et par canal sur les 30 derniers jours.
+                'summary' => ['published' => (int) ($counts['published'] ?? 0), 'shares' => (int) Article::where('status', 'published')->sum('shares'),
+                    'shares_30d' => collect(Article::SHARE_CHANNELS)->mapWithKeys(fn ($c) => [$c => 0])->merge(DB::table('article_shares')->where('created_at', '>=', now()->subDays(30))->selectRaw('channel, count(*) as n')->groupBy('channel')->pluck('n', 'channel')->map(fn ($n) => (int) $n)),
+                    'types' => Article::toBase()->where('status', 'published')->selectRaw('type, count(*) as n')->groupBy('type')->pluck('n', 'type')],
+            ]);
     }
 
     public function show(int $id): ArticleResource

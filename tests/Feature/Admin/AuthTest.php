@@ -110,6 +110,14 @@ class AuthTest extends TestCase
         $this->super->audit('Connexion');
         $this->as($this->super)->getJson('/api/v1/admin/journal?q=0102')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.admin', $this->super->name);
         $this->as($this->super)->getJson('/api/v1/admin/journal?q=%25')->assertJsonCount(0, 'data');
+        $this->as($this->super)->getJson('/api/v1/admin/journal?q='.urlencode($this->super->name))->assertJsonCount(2, 'data')->assertJsonPath('data.0.action', 'Connexion');
+    }
+
+    public function test_invitation_carries_a_welcome_message(): void
+    {
+        $this->as($this->super)->postJson('/api/v1/admin/admins', ['name' => 'Awa', 'email' => 'awa@example.test', 'role' => 'support', 'message' => str_repeat('x', 501)])->assertJsonValidationErrors('message');
+        $this->as($this->super)->postJson('/api/v1/admin/admins', ['name' => 'Awa', 'email' => 'awa@example.test', 'role' => 'support', 'message' => 'Bienvenue dans l’équipe support !'])->assertCreated();
+        $this->assertSame('Bienvenue dans l’équipe support !', $this->mailed('#(Bienvenue dans l’équipe support !)#u', 1));
     }
 
     public function test_first_super_admin_is_created_from_the_console(): void

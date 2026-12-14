@@ -44,7 +44,7 @@ class BackOfficeTest extends TestCase
 
         $data = $this->getJson(self::URL.'/dashboard')->assertOk()->json('data');
         $this->assertSame(['searches_today' => 2, 'answer_rate_7d' => 50, 'reservations_today' => 0, 'active_pharmacies' => 1, 'clients' => 1], $data['figures']);
-        $this->assertSame(['applications' => 1, 'tickets' => 1, 'contact_messages' => 0, 'boxes' => 0, 'searches' => 1, 'pharmacies' => 0], collect($data['alerts'])->pluck('count', 'key')->all());
+        $this->assertSame(['applications' => 1, 'garde' => 0, 'tickets' => 1, 'contact_messages' => 0, 'organismes' => 0, 'boxes' => 0, 'cabinet' => 0, 'articles' => 0, 'searches' => 1, 'pharmacies' => 0], collect($data['alerts'])->pluck('count', 'key')->all());
         $this->assertSame('Aya Kouassi', $data['latest_searches'][0]['client']);
 
         $this->admin('fin');
@@ -60,7 +60,7 @@ class BackOfficeTest extends TestCase
 
         $this->getJson(self::URL.'/pharmacies')->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.code', 'OFF-0002')->assertJsonMissingPath('data.0.team')
-            ->assertJsonPath('counts', ['active' => 1, 'inactive' => 0, 'suspended' => 1, 'removed' => 0]);
+            ->assertJsonPath('counts', ['active' => 1, 'inactive' => 0, 'suspended' => 1, 'removed' => 0, 'stale' => 0]);
         $this->getJson(self::URL.'/pharmacies?status=active')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OFF-0001');
         $this->getJson(self::URL.'/pharmacies?q=plateau')->assertJsonCount(1, 'data');
         $this->getJson(self::URL.'/pharmacies/OFF-0003')->assertNotFound();
@@ -73,7 +73,7 @@ class BackOfficeTest extends TestCase
 
         $this->getJson(self::URL.'/pharmacies/OFF-0001')->assertOk()
             ->assertJsonPath('data.team.0.name', 'Dr Koné')
-            ->assertJsonPath('stats', ['period_days' => 30, 'requests' => 2, 'responses' => 1, 'answer_rate' => 50, 'avg_answer_seconds' => 120, 'reservations_picked' => 0, 'rating' => null, 'reviews' => 0]);
+            ->assertJsonPath('stats', ['period_days' => 30, 'inactive_after' => 5, 'codes' => 2, 'codes_prev' => 0, 'median_answer_seconds' => 120, 'requests' => 2, 'responses' => 1, 'answer_rate' => 50, 'avg_answer_seconds' => 120, 'reservations_picked' => 0, 'rating' => null, 'reviews' => 0]);
     }
 
     public function test_team_activity_is_listed_newest_first(): void
@@ -134,7 +134,7 @@ class BackOfficeTest extends TestCase
         $this->pharmacy('OFF-0002', 'Pharmacie du Plateau');
         $this->putJson(self::URL.'/garde/2027-01', ['weeks' => ['2027-01-02' => ['OFF-0001', 'OFF-0002'], '2027-01-09' => ['OFF-0002']]])->assertOk()
             ->assertJsonPath('data.status', 'draft')
-            ->assertJsonPath('data.weeks.0.pharmacies.1', ['code' => 'OFF-0002', 'name' => 'Pharmacie du Plateau', 'commune' => 'Cocody']);
+            ->assertJsonPath('data.weeks.0.pharmacies.1', ['code' => 'OFF-0002', 'name' => 'Pharmacie du Plateau', 'commune' => 'Cocody', 'quartier' => null, 'phone' => null, 'status' => 'active', 'stale' => false]);
         $this->assertSame(0, $this->titulaire->notifications()->count());
 
         // Le brouillon n'est pas visible par la pharmacie.

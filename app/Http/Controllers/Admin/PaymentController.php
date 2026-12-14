@@ -23,11 +23,11 @@ class PaymentController extends Controller
         ]);
         $like = isset($data['q']) ? '%'.addcslashes(str_replace(' ', '', $data['q']), '%_\\').'%' : null;
 
-        $query = fn () => Payment::query()
+        $query = fn (bool $byStatus = true) => Payment::query()
             ->when($like, fn (Builder $q) => $q->where(fn ($w) => $w->whereAny(['ref', 'provider_ref', 'phone'], 'like', $like)->orWhereHas('client', fn ($c) => $c->whereAny(['public_id', 'phone'], 'like', $like))))
             ->when($data['purpose'] ?? null, fn ($q, $v) => $q->where('purpose', $v))
             ->when($data['method'] ?? null, fn ($q, $v) => $q->where('method', $v))
-            ->when($data['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($byStatus ? ($data['status'] ?? null) : null, fn ($q, $v) => $q->where('status', $v))
             ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', $d))
             ->when($data['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<', now()->parse($d)->addDay()));
 
@@ -38,7 +38,31 @@ class PaymentController extends Controller
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
             // Montant encaissé parmi les paiements filtrés.
             'total_success' => (int) $query()->where('status', 'success')->sum('amount'),
+            // Nombre par état, avec les autres filtres.
+            'counts' => ['all' => $query(false)->count()] + collect(['success', 'pending', 'failed', 'refunded'])->mapWithKeys(fn ($st) => [$st => 0])
+                ->merge($query(false)->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n))->all(),
+            'summary' => $this->summary(),
         ]);
+    }
+
+    /** Chiffres du mois en cours, tous paiements confondus. */
+    private function summary(): array
+    {
+        $month = Payment::where('created_at', '>=', today()->startOfMonth());
+        $recharges = (clone $month)->where('purpose', 'recharge')->where('status', 'success');
+        $done = (clone $month)->whereIn('status', ['success', 'failed']);
+        $byMethod = (clone $done)->where('method', '!=', 'wallet')->toBase()->selectRaw("method, sum(case when status = 'failed' then 1 else 0 end) as failed, count(*) as n")->groupBy('method')->get()
+            ->map(fn ($m) => ['method' => $m->method, 'rate' => $m->n ? round($m->failed / $m->n * 100, 1) : 0])->sortByDesc('rate')->values();
+        $total = (clone $done)->count();
+
+        return [
+            'cash_in' => (int) (clone $month)->where('status', 'success')->where('method', '!=', 'wallet')->sum('amount'),
+            'recharges' => (clone $recharges)->count(),
+            'recharge_common' => (int) ((clone $recharges)->toBase()->selectRaw('amount, count(*) as n')->groupBy('amount')->orderByDesc('n')->value('amount') ?? 0),
+            'subscriptions' => (clone $month)->where('purpose', 'subscription')->where('status', 'success')->count(),
+            'failure_rate' => $total ? round((clone $done)->where('status', 'failed')->count() / $total * 100, 1) : 0,
+            'worst_method' => $byMethod->first(),
+        ];
     }
 
     public function show(Payment $payment): JsonResponse
@@ -58,7 +82,7 @@ class PaymentController extends Controller
     {
         return [
             'ref' => $p->ref,
-            'client' => ['id' => $p->client->public_id, 'name' => $p->client->anonymized_at ? 'Compte supprimé' : trim($p->client->prenoms.' '.$p->client->nom)],
+            'client' => ['id' => $p->client->public_id, 'name' => $p->client->anonymized_at ? 'Compte supprimé' : trim($p->client->prenoms.' '.$p->client->nom), 'phone' => $p->client->anonymized_at ? null : $p->client->phone],
             'purpose' => $p->purpose,
             'method' => $p->method,
             'amount' => $p->amount,

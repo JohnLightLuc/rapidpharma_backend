@@ -47,7 +47,7 @@ class SignupTest extends TestCase
             ->assertJsonPath('data.commune', 'Yopougon')
             ->assertJsonPath('data.lat', 5.339)
             ->assertJsonCount(3, 'data.documents')
-            ->assertJsonPath('data.documents.0', ['type' => 'autorisation', 'check' => 'pending']);
+            ->assertJsonPath('data.documents.0', ['type' => 'carte_ordre', 'check' => 'pending', 'note' => null, 'sent' => true]);
 
         $this->assertMatchesRegularExpression('/^OFF-\d{4}$/', Pharmacy::sole()->code);
         $this->assertNotNull(Pharmacy::sole()->terms_accepted_at);
@@ -134,6 +134,18 @@ class SignupTest extends TestCase
         Storage::assertMissing($old['facade']);
         Storage::assertExists($old['autorisation']);
         $this->assertCount(3, Storage::allFiles());
+    }
+
+    public function test_a_requested_piece_and_the_rccm_number_are_sent_with_the_complement(): void
+    {
+        $titulaire = $this->application('more');
+        $titulaire->pharmacy->documents()->create(['type' => 'rccm', 'path' => null, 'check' => 'ko', 'note' => 'Extrait de moins de 3 mois']);
+        $this->complete($titulaire, ['rccm' => ' ci-abj-2019-b-11872 '])->assertUnprocessable()->assertJsonPath('documents', ['rccm']);
+
+        $this->complete($titulaire, ['rccm' => ' ci-abj-2019-b-11872 ', 'rccm_document' => UploadedFile::fake()->image('r.jpg'), 'identite' => UploadedFile::fake()->image('i.jpg')])->assertOk()
+            ->assertJsonPath('data.rccm', 'CI-ABJ-2019-B-11872')
+            ->assertJsonPath('data.documents.*.type', ['identite', 'carte_ordre', 'autorisation', 'rccm', 'facade'])
+            ->assertJsonPath('data.documents.3', ['type' => 'rccm', 'check' => 'pending', 'note' => null, 'sent' => true]);
     }
 
     public function test_application_is_locked_unless_a_complement_is_requested(): void

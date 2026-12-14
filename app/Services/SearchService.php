@@ -99,7 +99,7 @@ class SearchService
 
             $silent = $search->dispatches()->open()->pluck('pharmacy_id');
             $search->dispatches()->open()->update(['state' => 'expired']);
-            Pharmacy::whereIn('id', $silent)->increment('unanswered_streak'); // RO-25
+            Pharmacy::missedRequests($silent);
             $search->ended_at = $search->closes_at;
 
             if ($search->status === 'diffusing') {

@@ -67,8 +67,18 @@ class HealthController extends Controller
                 }
             });
         $total = array_sum($totals);
+        // Heure où le plus de prises sont prévues (heures des rappels en cours).
+        $hours = [];
+        $this->scheduled()->whereDate('starts_on', '<=', today())->where(fn (Builder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', today()))
+            ->pluck('times')->each(function (array $times) use (&$hours) {
+                foreach ($times as $time) {
+                    $h = (int) substr($time, 0, 2);
+                    $hours[$h] = ($hours[$h] ?? 0) + 1;
+                }
+            });
+        arsort($hours);
 
-        return ['days' => self::DAYS] + $this->group(count($patients), fn () => $totals + ['total' => $total, 'adherence' => $total ? (int) round($totals['taken'] / $total * 100) : null]);
+        return ['days' => self::DAYS] + $this->group(count($patients), fn () => $totals + ['total' => $total, 'adherence' => $total ? (int) round($totals['taken'] / $total * 100) : null, 'peak_hour' => array_key_first($hours)]);
     }
 
     /** Rendez-vous prévus dans le mois. L'application ne sait pas si le patient s'y est rendu. */
@@ -82,6 +92,12 @@ class HealthController extends Controller
             'upcoming' => (clone $query)->whereNull('cancelled_at')->where('scheduled_at', '>=', now())->count(),
             'past' => (clone $query)->whereNull('cancelled_at')->where('scheduled_at', '<', now())->count(),
             'cancelled' => (clone $query)->whereNotNull('cancelled_at')->count(),
+            // Rendez-vous passés : honorés ou manqués, selon ce que le patient a indiqué.
+            'attended' => (clone $query)->whereNull('cancelled_at')->where('attended', true)->count(),
+            'missed' => (clone $query)->whereNull('cancelled_at')->where('attended', false)->count(),
+            // Part des rappels de la veille déjà dus qui ont bien été envoyés.
+            'reminder_due' => $due = (clone $query)->whereNull('cancelled_at')->whereNotNull('remind_at')->where('remind_at', '<=', now())->count(),
+            'reminder_sent' => $due ? (clone $query)->whereNull('cancelled_at')->whereNotNull('remind_at')->where('remind_at', '<=', now())->whereNotNull('reminded_at')->count() : 0,
         ]);
     }
 

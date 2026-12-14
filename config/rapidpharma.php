@@ -25,9 +25,12 @@ return [
 
     // Abonnements : prix en FCFA, durée en mois. Le back office peut modifier les prix (settings, clé plans).
     'plans' => [
-        'mensuel' => ['label' => 'Mensuel', 'price' => 500, 'months' => 1, 'services' => ['recherches_illimitees', 'discussions']],
-        'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees', 'discussions']],
-        'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'discussions', 'rappels', 'boite_pharmacie', 'rendez_vous']],
+        'mensuel' => ['label' => 'Mensuel', 'price' => 500, 'months' => 1, 'services' => ['recherches_illimitees', 'discussions'],
+            'description' => 'Recherches de disponibilité illimitées pendant un mois.'],
+        'trimestriel' => ['label' => 'Trimestriel', 'price' => 1250, 'months' => 3, 'services' => ['recherches_illimitees', 'discussions'],
+            'description' => 'Recherches illimitées pendant trois mois, à prix réduit.'],
+        'annuel' => ['label' => 'Annuel', 'price' => 4000, 'months' => 12, 'services' => ['recherches_illimitees', 'discussions', 'rappels', 'boite_pharmacie', 'rendez_vous'],
+            'description' => 'Recherches illimitées pendant un an et services santé : rappels, boîte à pharmacie, rendez-vous.'],
     ],
     // Clé partagée avec la landing page pour déposer les messages de contact (POST public/contact). SECRET.
     'landing_key' => env('LANDING_API_KEY'),
@@ -40,6 +43,8 @@ return [
         'boite_pharmacie' => 'Boîte à pharmacie et box de collecte',
         'rendez_vous' => 'Rendez-vous médicaux',
     ],
+    // Commission des opérateurs mobile money, en % : sert à estimer les frais tant que les relevés ne sont pas importés.
+    'operator_fees' => ['wave' => 1, 'orange_money' => 1.5, 'mtn_momo' => 1.5, 'moov_money' => 2],
     'subscription_notice_days' => 7, // rappel avant l'échéance ; le renouvellement est possible à partir de ce jour
 
     // Espace santé : natures de produit et unités de dosage proposées.

@@ -68,7 +68,8 @@ class RechargeService
     }
 
     /** Crédite le solde une seule fois. Accepte aussi une demande expirée : l'opérateur peut valider en retard. */
-    public function succeed(Payment $payment, int $amountCents, ?string $phone = null, ?string $providerRef = null): void
+    /** @param  ?int  $fee  frais prélevés par l'opérateur, en FCFA, quand il les donne */
+    public function succeed(Payment $payment, int $amountCents, ?string $phone = null, ?string $providerRef = null, ?int $fee = null): void
     {
         if ($amountCents !== $payment->amount * 100) {
             Log::error('Recharge : montant confirmé différent du montant demandé.', ['ref' => $payment->ref, 'demandé' => $payment->amount * 100, 'confirmé' => $amountCents]);
@@ -76,7 +77,7 @@ class RechargeService
             return;
         }
 
-        DB::transaction(function () use ($payment, $phone, $providerRef) {
+        DB::transaction(function () use ($payment, $phone, $providerRef, $fee) {
             $client = Client::lockForUpdate()->findOrFail($payment->client_id); // même ordre que la suppression de compte
             $payment = Payment::lockForUpdate()->findOrFail($payment->id);
             if (! in_array($payment->status, ['pending', 'failed'], true)) {
@@ -88,6 +89,7 @@ class RechargeService
                 'paid_at' => now(),
                 'failure_reason' => null,
                 'provider_ref' => $payment->provider_ref ?? $providerRef,
+                'fee' => $fee,
                 'phone' => $client->anonymized_at ? null : $phone,
             ]);
             $this->wallet->credit($client, $payment->amount, 'recharge', $payment->ref);
@@ -103,9 +105,22 @@ class RechargeService
     private function fail(Payment $payment, string $reason, bool $notify = true): void
     {
         $changed = Payment::whereKey($payment->id)->where('status', 'pending')->update(['status' => 'failed', 'failure_reason' => $reason]);
+        if ($changed) {
+            $this->watchFailures();
+        }
         $client = $payment->client()->first();
         if ($changed && $notify && ! $client->anonymized_at) {
             $client->inform(NotificationType::WalletRechargeFailed, 'Recharge non aboutie', "Votre recharge de {$payment->amount} FCFA n'a pas abouti. Vous pouvez réessayer.", ['payment' => $payment->ref]);
+        }
+    }
+
+    /** Plus de 5 % d'échecs sur la dernière heure (10 paiements au moins) : alerte, une fois par heure. */
+    private function watchFailures(): void
+    {
+        $hour = Payment::where('method', '!=', 'wallet')->where('updated_at', '>=', now()->subHour())->whereIn('status', ['success', 'failed'])
+            ->selectRaw("COUNT(*) AS n, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed")->first();
+        if ($hour->n >= 10 && $hour->failed / $hour->n > 0.05 && Cache::add('payment-failure-alert', true, now()->addHour())) {
+            AdminNotifier::notify('pay', 'Échecs de paiement en hausse', round(100 * $hour->failed / $hour->n).' % d’échecs sur la dernière heure ('.$hour->failed.' sur '.$hour->n.')', ['screen' => 'payments']);
         }
     }
 

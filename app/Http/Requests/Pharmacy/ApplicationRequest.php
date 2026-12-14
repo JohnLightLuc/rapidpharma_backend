@@ -14,12 +14,16 @@ use Illuminate\Validation\Rule;
 /** Complément d'un dossier : seuls les champs et les pièces envoyés sont modifiés. */
 class ApplicationRequest extends FormRequest
 {
-    public const DOCUMENTS = ['autorisation', 'carte_ordre', 'facade'];
+    /** Pièces du dossier, dans l'ordre du contrôle. L'identité et le RCCM sont facultatifs à l'inscription : RapidPharma peut les demander. */
+    public const DOCUMENTS = ['identite', 'carte_ordre', 'autorisation', 'rccm', 'facade'];
+
+    /** Pièces sans lesquelles un dossier ne peut pas être validé. */
+    public const REQUIRED_DOCUMENTS = ['carte_ordre', 'autorisation', 'facade'];
 
     protected function prepareForValidation(): void
     {
         $clean = [];
-        foreach (['phone' => Phone::normalize(...), 'agrement' => $this->upper(...), 'titulaire_ordre' => $this->upper(...), 'titulaire_email' => $this->lower(...), 'email' => $this->lower(...)] as $field => $normalize) {
+        foreach (['phone' => Phone::normalize(...), 'agrement' => $this->upper(...), 'rccm' => $this->upper(...), 'titulaire_ordre' => $this->upper(...), 'titulaire_email' => $this->lower(...), 'email' => $this->lower(...)] as $field => $normalize) {
             if ($this->has($field)) {
                 $clean[$field] = $normalize($this->input($field));
             }
@@ -43,10 +47,23 @@ class ApplicationRequest extends FormRequest
         ];
     }
 
+    /** Pièces envoyées, par type. Le fichier du RCCM arrive sous `rccm_document` : `rccm` est le numéro déclaré. */
+    public function documentFiles(): array
+    {
+        $files = [];
+        foreach (self::DOCUMENTS as $type) {
+            if ($file = $this->safe()[$type === 'rccm' ? 'rccm_document' : $type] ?? null) {
+                $files[$type] = $file;
+            }
+        }
+
+        return $files;
+    }
+
     /** Colonnes de `pharmacies`, sans les pièces ni l'e-mail de connexion du titulaire. */
     public function pharmacyData(): array
     {
-        $data = Arr::only($this->validated(), ['name', 'agrement', 'ville', 'commune', 'quartier', 'address', 'phone', 'email', 'lat', 'lng', 'titulaire', 'titulaire_ordre']);
+        $data = Arr::only($this->validated(), ['name', 'agrement', 'rccm', 'ville', 'commune', 'quartier', 'address', 'phone', 'email', 'lat', 'lng', 'titulaire', 'titulaire_ordre']);
         if (isset($data['ville'])) {
             $data['commune'] ??= $data['ville']; // hors d'Abidjan, la ville tient lieu de commune
         }
@@ -59,6 +76,7 @@ class ApplicationRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:120'],
             'agrement' => ['bail', 'required', 'string', 'max:60', $this->agrementIsFree($pharmacy)],
+            'rccm' => ['nullable', 'string', 'max:40'],
             'ville' => ['required', Rule::in(config('rapidpharma.villes'))],
             'quartier' => ['required', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:200'],
@@ -80,6 +98,8 @@ class ApplicationRequest extends FormRequest
     protected function documents(): array
     {
         return [
+            'identite' => ['nullable', 'file', 'mimes:pdf,jpg,png', 'max:5120'],
+            'rccm_document' => ['nullable', 'file', 'mimes:pdf,jpg,png', 'max:5120'],
             'autorisation' => ['required', 'file', 'mimes:pdf,jpg,png', 'max:5120'],
             'carte_ordre' => ['required', 'file', 'mimes:pdf,jpg,png', 'max:5120'],
             'facade' => ['required', 'file', 'mimes:jpg,png', 'max:5120'],

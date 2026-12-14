@@ -40,6 +40,19 @@ class AppointmentController extends HealthController
         return $this->change($request, $id, 'cancelled', ['cancelled_at' => null]);
     }
 
+    /** Une fois l'heure passée, le patient indique s'il s'est rendu au rendez-vous (ou retire sa réponse avec null). */
+    public function attendance(Request $request, int $id): AppointmentResource
+    {
+        $attended = $request->validate(['attended' => ['present', 'nullable', 'boolean']])['attended'];
+        $appointment = $this->find($request, $id);
+        if ($appointment->state() !== 'past') {
+            throw new ApiException(409, 'appointment_unchanged', 'Indiquez votre présence une fois l’heure du rendez-vous passée.', ['state' => $appointment->state()]);
+        }
+        $appointment->update(['attended' => $attended === null ? null : (bool) $attended]);
+
+        return $this->resource($appointment);
+    }
+
     private function change(Request $request, int $id, string $from, array $data): AppointmentResource
     {
         $appointment = $this->find($request, $id);

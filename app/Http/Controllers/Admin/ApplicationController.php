@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pharmacy\ApplicationRequest;
 use App\Http\Resources\AdminApplicationResource;
 use App\Models\Pharmacy;
 use App\Services\PharmacyReviewService;
@@ -34,8 +35,9 @@ class ApplicationController extends Controller
 
     public function check(Request $request, Pharmacy $pharmacy, string $type, PharmacyReviewService $reviews): AdminApplicationResource
     {
-        $check = $request->validate(['check' => ['required', 'in:pending,ok,ko']])['check'];
-        $reviews->check($request->user(), $pharmacy, $type, $check);
+        abort_unless(in_array($type, ApplicationRequest::DOCUMENTS, true), 404);
+        $data = $request->validate(['check' => ['required', 'in:pending,ok,ko'], 'note' => ['nullable', 'string', 'max:300']]);
+        $reviews->check($request->user(), $pharmacy, $type, $data['check'], $data['note'] ?? null);
 
         return $this->show($pharmacy);
     }

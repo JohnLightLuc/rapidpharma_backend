@@ -30,9 +30,9 @@ class AdminController extends Controller
 
     public function invite(InviteRequest $request, AdminInvitationService $invitations): JsonResponse
     {
-        $admin = Admin::create($request->validated() + ['status' => 'invited', 'invited_by' => $request->user()->id])->refresh();
+        $admin = Admin::create($request->safe()->except('message') + ['status' => 'invited', 'invited_by' => $request->user()->id])->refresh();
         $request->user()->audit('Administrateur invité', $admin->email, ['role' => $admin->role]);
-        $invitations->send($admin);
+        $invitations->send($admin, $request->validated('message'));
 
         return (new AdminResource($admin))->response()->setStatusCode(201);
     }
@@ -94,7 +94,8 @@ class AdminController extends Controller
         $q = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? null;
 
         return AuditLogResource::collection(
-            AuditLog::with('admin')->when($q, fn ($query) => $query->whereAny(['action', 'target'], 'like', '%'.addcslashes($q, '%_\\').'%'))->latest('id')->paginate(50)->withQueryString()
+            AuditLog::with('admin')->when($q, fn ($query) => $query->where(fn ($w) => $w->whereAny(['action', 'target'], 'like', $like = '%'.addcslashes($q, '%_\\').'%')->orWhereHas('admin', fn ($a) => $a->where('name', 'like', $like))))
+                ->latest()->latest('id')->paginate(50)->withQueryString()
         );
     }
 }

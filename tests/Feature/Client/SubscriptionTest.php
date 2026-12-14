@@ -4,7 +4,7 @@ namespace Tests\Feature\Client;
 
 use App\Models\Client;
 use App\Models\Payment;
-use App\Models\Setting;
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Services\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,7 +82,7 @@ class SubscriptionTest extends TestCase
     public function test_new_prices_only_apply_to_new_purchases(): void
     {
         $this->buy('mensuel');
-        Setting::create(['key' => 'plans', 'value' => ['mensuel' => ['price' => 700]]]);
+        Plan::where('key', 'mensuel')->update(['price' => 700]);
         $this->getJson(self::URL)->assertJsonPath('data.plans.0.price', 700)->assertJsonPath('data.plans.0.months', 1)->assertJsonPath('data.plans.1.price', 1250)->assertJsonPath('data.history.0.price', 500);
         $this->travelTo('2026-11-20 10:00:00');
         $this->buy('mensuel')->assertJsonPath('data.price', 700);

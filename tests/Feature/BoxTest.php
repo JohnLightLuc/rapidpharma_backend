@@ -58,7 +58,7 @@ class BoxTest extends TestCase
 
         $this->patchJson(self::ADMIN.'/BX-0141', ['status' => 'inactive'])->assertOk()->assertJsonPath('data.status', 'inactive');
         $this->assertNotNull($this->postJson(self::ADMIN.'/BX-0141/photo', ['photo' => UploadedFile::fake()->image('b.jpg', 300, 300)])->assertOk()->json('data.photo_url'));
-        $this->getJson(self::ADMIN)->assertJsonPath('counts', ['total' => 1, 'active' => 0, 'to_empty' => 0]);
+        $this->getJson(self::ADMIN)->assertJsonPath('counts', ['total' => 1, 'active' => 0, 'inactive' => 1, 'to_empty' => 0]);
         $this->assertSame(['Box créée', 'Box modifiée', 'Photo de la box modifiée'], AuditLog::orderBy('id')->pluck('action')->all());
 
         $this->admin->update(['role' => 'support']);

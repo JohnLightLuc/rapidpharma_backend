@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Pharmacy;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,9 @@ class ParamsController extends Controller
             'values' => ($setting?->value ?? []) + config('rapidpharma.search'),
             'defaults' => config('rapidpharma.search'),
             'updated_at' => $setting?->updated_at?->toIso8601String(),
+            // Officines actives, pour montrer combien un rayon en couvre autour d'un point.
+            'pharmacies' => Pharmacy::where('status', 'active')->whereNotNull('lat')->get(['lat', 'lng', 'commune'])
+                ->map(fn (Pharmacy $p) => ['lat' => (float) $p->lat, 'lng' => (float) $p->lng, 'commune' => $p->commune]),
         ]]);
     }
 

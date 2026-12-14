@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Requests\Pharmacy\ApplicationRequest;
 use App\Models\Pharmacy;
 use App\Models\PharmacyDocument;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ class PharmacyApplicationResource extends JsonResource
     public function toArray(Request $request): array
     {
         return $this->information() + [
-            'documents' => $this->documents->map(fn (PharmacyDocument $document) => $document->only('type', 'check')),
+            'documents' => $this->documents->sortBy(fn (PharmacyDocument $d) => array_search($d->type, ApplicationRequest::DOCUMENTS, true))->values()
+                ->map(fn (PharmacyDocument $document) => $document->only('type', 'check', 'note') + ['sent' => $document->path !== null]),
         ];
     }
 
@@ -27,6 +29,7 @@ class PharmacyApplicationResource extends JsonResource
             'validated_at' => $this->validated_at?->toIso8601String(),
             'name' => $this->name,
             'agrement' => $this->agrement,
+            'rccm' => $this->rccm,
             'ville' => $this->ville,
             'commune' => $this->commune,
             'quartier' => $this->quartier,

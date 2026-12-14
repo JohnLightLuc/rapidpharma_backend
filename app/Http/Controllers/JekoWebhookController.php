@@ -41,7 +41,8 @@ class JekoWebhookController extends Controller
             return;
         }
 
-        $recharges->succeed($payment, (int) data_get($event, 'amount.amount'), $this->localPhone(data_get($event, 'counterpartIdentifier')), $id);
+        $fee = data_get($event, 'fees.amount');
+        $recharges->succeed($payment, (int) data_get($event, 'amount.amount'), $this->localPhone(data_get($event, 'counterpartIdentifier')), $id, is_numeric($fee) ? (int) round($fee / 100) : null);
     }
 
     /** +2250701234567 devient 0701234567, comme les autres numéros de la base. */

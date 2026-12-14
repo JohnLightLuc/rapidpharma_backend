@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
+use App\Models\AuditLog;
 use App\Models\Pharmacy;
 use App\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,6 +100,34 @@ class ApplicationTest extends TestCase
         $this->sms->down = true;
         $this->decide('more', 'Façade floue')->assertOk()->assertJsonPath('notified', false);
         $this->assertSame('more', $this->pharmacy->fresh()->status);
+    }
+
+    public function test_a_missing_piece_is_requested_with_a_reason_and_blocks_approval(): void
+    {
+        $this->check('rccm', 'ok')->assertNotFound()->assertJsonPath('error', 'document_missing');
+        $this->putJson('/api/v1/admin/applications/OFF-0187/documents/inconnu', ['check' => 'ok'])->assertNotFound();
+        $this->putJson('/api/v1/admin/applications/OFF-0187/documents/rccm', ['check' => 'ko', 'note' => 'Envoyez un extrait de moins de 3 mois.'])->assertOk()
+            ->assertJsonPath('data.documents.2', ['type' => 'rccm', 'check' => 'ko', 'note' => 'Envoyez un extrait de moins de 3 mois.', 'url' => null, 'name' => null, 'size' => null, 'uploaded_at' => null]);
+        foreach (['autorisation', 'carte_ordre', 'facade'] as $type) {
+            $this->check($type, 'ok')->assertOk();
+        }
+        $this->decide('approve')->assertUnprocessable()->assertJsonPath('documents', ['rccm']);
+
+        $this->decide('more', 'RCCM manquant')->assertOk();
+        $this->assertSame(['Pièce demandée', 'Pièce vérifiée', 'Pièce vérifiée', 'Pièce vérifiée', 'Complément demandé'], AuditLog::orderBy('id')->pluck('action')->all());
+    }
+
+    public function test_official_list_is_imported_and_matched_by_authorisation_number(): void
+    {
+        $this->getJson('/api/v1/admin/applications/OFF-0187')->assertJsonPath('data.official', null)->assertJsonPath('data.official_list_size', 0);
+        $this->postJson('/api/v1/admin/official-pharmacies', ['rows' => [['agrement' => ' a-1 ', 'name' => 'Pharmacie  Officielle', 'commune' => 'Cocody'], ['agrement' => 'B-2', 'name' => 'Autre']]])
+            ->assertOk()->assertJsonPath('data.count', 2);
+        $this->getJson('/api/v1/admin/applications/OFF-0187')->assertJsonPath('data.official.name', 'Pharmacie Officielle')->assertJsonPath('data.official_list_size', 2);
+
+        $this->postJson('/api/v1/admin/official-pharmacies', ['rows' => [['agrement' => 'C-3', 'name' => 'Seule']]])->assertJsonPath('data.count', 1); // remplace la liste
+        $this->postJson('/api/v1/admin/official-pharmacies', ['rows' => [['agrement' => 'C-3']]])->assertJsonValidationErrors('rows.0.name');
+        $this->admin->update(['role' => 'lecture']);
+        $this->postJson('/api/v1/admin/official-pharmacies', ['rows' => [['agrement' => 'C-3', 'name' => 'x']]])->assertForbidden();
     }
 
     public function test_read_only_role_cannot_decide(): void

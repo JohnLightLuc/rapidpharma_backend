@@ -64,7 +64,7 @@ class HealthArticleTest extends TestCase
 
         $this->getJson(self::URL.'/health')->assertOk()
             ->assertJsonPath('data.reminders', ['masked' => false, 'patients' => 5, 'figures' => ['active' => 5]])
-            ->assertJsonPath('data.intakes', ['days' => 30, 'masked' => false, 'patients' => 5, 'figures' => ['taken' => 5, 'skipped' => 5, 'missed' => 10, 'total' => 20, 'adherence' => 25]]);
+            ->assertJsonPath('data.intakes', ['days' => 30, 'masked' => false, 'patients' => 5, 'figures' => ['taken' => 5, 'skipped' => 5, 'missed' => 10, 'total' => 20, 'adherence' => 25, 'peak_hour' => 8]]);
 
         // Les heures changent : les jours déjà notés ne deviennent pas manqués
         Medication::query()->update(['times' => '["09:00"]']);
@@ -84,7 +84,7 @@ class HealthArticleTest extends TestCase
             $client->appointments()->create(['type' => 'vaccination', 'reason' => 'Rappel', 'scheduled_at' => '2027-01-01 00:00:00']);
         }
         $response = $this->getJson(self::URL.'/health')->assertOk()
-            ->assertJsonPath('data.appointments', ['month' => '2026-12', 'masked' => false, 'patients' => 5, 'figures' => ['total' => 15, 'upcoming' => 5, 'past' => 5, 'cancelled' => 5]])
+            ->assertJsonPath('data.appointments', ['month' => '2026-12', 'masked' => false, 'patients' => 5, 'figures' => ['total' => 15, 'upcoming' => 5, 'past' => 5, 'cancelled' => 5, 'attended' => 0, 'missed' => 0, 'reminder_due' => 0, 'reminder_sent' => 0]])
             ->assertJsonPath('data.cabinet.figures', ['items' => 30, 'expired' => 5, 'within_30_days' => 5, 'within_90_days' => 10, 'valid' => 5, 'no_date' => 5, 'alerted_this_month' => 0]);
         foreach (['Coartem', 'Dépistage', 'Kouassi', 'RP-1', '0500000001'] as $private) {
             $this->assertStringNotContainsString($private, json_encode($response->json(), JSON_UNESCAPED_UNICODE));
@@ -113,6 +113,8 @@ class HealthArticleTest extends TestCase
         $this->assertEqualsCanonicalizing([$new->id, $old->id, $removed->id], $ids('status=all'));
         $this->getJson(self::URL.'/articles?status=published&q=dormir')->assertJsonPath('counts.published', 2)->assertJsonPath('counts.removed', 1);
         $this->getJson(self::URL.'/articles?status=draft')->assertUnprocessable();
+        $this->getJson(self::URL.'/articles')->assertJsonPath('counts.all', 3)->assertJsonPath('summary.published', 2)
+            ->assertJsonPath('summary.types', ['astuce' => 1, 'conseil' => 1])->assertJsonPath('summary.shares_30d', ['whatsapp' => 0, 'facebook' => 0, 'sms' => 0, 'copy' => 0, 'other' => 0]);
     }
 
     private function client(int $n, string $plan = 'annuel'): Client

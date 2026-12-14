@@ -27,8 +27,19 @@ class AdminPharmacyResource extends JsonResource
             'unanswered_streak' => $this->unanswered_streak,
             'garde_until' => $this->currentGarde?->ends_at->toIso8601String(),
             'box' => $this->box?->code,
+            'titulaire' => $this->titulaire,
+            'titulaire_phone' => $this->whenLoaded('titulaireAccount', fn () => $this->titulaireAccount?->phone ?? $this->phone),
+            'since' => $this->validated_at?->toIso8601String(),
+            // Chiffres depuis l'inscription, présents dans la liste.
+            'codes' => $this->whenCounted('search_codes'),
+            'requests' => $this->whenCounted('dispatches'),
+            'answer_rate' => $this->when(isset($this->dispatches_count), fn () => $this->dispatches_count ? (int) round(min($this->responses_count, $this->dispatches_count) / $this->dispatches_count * 100) : null),
+            'avg_answer_seconds' => $this->when(isset($this->dispatches_count), fn () => $this->responses_avg_answer_seconds === null ? null : (int) round($this->responses_avg_answer_seconds)),
             $this->mergeWhen($request->route('pharmacy') !== null, fn () => [
                 'address' => $this->address,
+                'lat' => $this->lat === null ? null : (float) $this->lat,
+                'lng' => $this->lng === null ? null : (float) $this->lng,
+                'hours' => $this->hours,
                 'landmark' => $this->landmark,
                 'phone' => $this->phone,
                 'mobile' => $this->mobile,
@@ -39,6 +50,7 @@ class AdminPharmacyResource extends JsonResource
                 'team' => $this->users->map(fn (PharmacyUser $u) => [
                     'name' => $u->name,
                     'role' => $u->role,
+                    'active' => (bool) $u->active,
                     'phone' => $u->phone,
                     'last_login_at' => $u->last_login_at?->toIso8601String(),
                 ])->values(),

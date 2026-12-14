@@ -16,6 +16,7 @@ class Appointment extends Model
             'remind_at' => 'datetime',
             'reminded_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'attended' => 'boolean',
         ];
     }
 

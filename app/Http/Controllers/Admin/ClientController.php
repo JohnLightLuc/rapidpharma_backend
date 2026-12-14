@@ -22,19 +22,40 @@ class ClientController extends Controller
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:active,suspended,deleted'],
+            'plan' => ['nullable', 'in:subscribed,free'],
         ]);
+        $subscribed = fn ($q) => $q->where('status', 'active')->whereDate('starts_at', '<=', now())->whereDate('ends_at', '>=', now());
         $like = isset($data['q']) ? '%'.addcslashes(str_replace(' ', '', $data['q']), '%_\\').'%' : null;
         $text = isset($data['q']) ? '%'.addcslashes($data['q'], '%_\\').'%' : null;
 
-        $page = Client::withCount('searches')
+        $page = Client::withCount('searches')->with(['subscriptions' => $subscribed])
+            ->when(($data['plan'] ?? null) === 'subscribed', fn ($q) => $q->whereHas('subscriptions', $subscribed))
+            ->when(($data['plan'] ?? null) === 'free', fn ($q) => $q->whereDoesntHave('subscriptions', $subscribed))
             ->when($like, fn ($q) => $q->where(fn ($w) => $w->whereAny(['public_id', 'phone'], 'like', $like)->orWhereAny(['nom', 'prenoms', 'email'], 'like', $text)))
             ->when(($data['status'] ?? null) === 'deleted', fn ($q) => $q->whereNotNull('anonymized_at'))
             ->when(in_array($data['status'] ?? null, ['active', 'suspended'], true), fn ($q) => $q->whereNull('anonymized_at')->where('status', $data['status']))
             ->latest('id')->paginate(25)->withQueryString();
 
+        $existing = Client::whereNull('anonymized_at');
+        $total = (clone $existing)->count();
+        $subscribers = (clone $existing)->whereHas('subscriptions', $subscribed)->count();
+        $searchers = Search::where('created_at', '>=', now()->subDays(30))->distinct()->count('client_id');
+
         return response()->json([
-            'data' => $page->getCollection()->map(fn (Client $c) => $this->card($c) + ['searches' => $c->searches_count]),
+            'data' => $page->getCollection()->map(fn (Client $c) => $this->card($c) + ['searches' => $c->searches_count, 'plan' => $c->subscriptions->sortByDesc('ends_at')->first()?->plan]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            'counts' => [
+                'all' => $total,
+                'subscribed' => $subscribers,
+                'free' => $total - $subscribers,
+                'suspended' => (clone $existing)->where('status', 'suspended')->count(),
+            ],
+            'summary' => [
+                'new_week' => (clone $existing)->where('created_at', '>=', now()->subDays(7))->count(),
+                'wallets' => (int) (clone $existing)->sum('wallet'),
+                // Recherches des 30 derniers jours par patient ayant cherché au moins une fois.
+                'searches_per_user' => $searchers ? round(Search::where('created_at', '>=', now()->subDays(30))->count() / $searchers, 1) : null,
+            ],
         ]);
     }
 
@@ -48,10 +69,16 @@ class ClientController extends Controller
             'birth_date' => $client->anonymized_at ? null : $client->birth_date?->toDateString(),
             'last_login_at' => $client->last_login_at?->toIso8601String(),
             'organismes' => $client->organismes->pluck('name')->values(),
-            'subscription' => $subscription ? ['plan' => $subscription->plan, 'ends_at' => $subscription->ends_at->toDateString()] : null,
+            'subscription' => $subscription ? [
+                'id' => $subscription->id, 'plan' => $subscription->plan, 'price' => $subscription->price,
+                'starts_at' => $subscription->starts_at->toDateString(), 'ends_at' => $subscription->ends_at->toDateString(),
+                'paid_with' => $subscription->payment?->method ?? 'wallet',
+            ] : null,
+            'searches_count' => $client->searches()->count(),
             'transactions' => $client->walletTransactions()->with('admin:id,name')->latest('id')->limit(15)->get()->map($this->transaction(...)),
-            'searches' => $client->searches()->latest('id')->limit(10)->get()->map(fn (Search $s) => [
+            'searches' => $client->searches()->with('code:id,code')->latest('id')->limit(10)->get()->map(fn (Search $s) => [
                 'ref' => $s->ref, 'mode' => $s->mode, 'status' => $s->status, 'cost' => $s->cost, 'created_at' => $s->created_at->toIso8601String(),
+                'products' => count($s->products ?? []), 'code' => $s->code?->code,
             ]),
             'tickets' => $client->tickets()->latest('id')->limit(5)->get()->map(fn (Ticket $t) => [
                 'ref' => $t->ref, 'subject' => $t->subject, 'status' => $t->status, 'created_at' => $t->created_at->toIso8601String(),
@@ -107,6 +134,30 @@ class ClientController extends Controller
             $request->user()->audit('Crédit porte-monnaie', $client->public_id, $data);
         });
         $client->inform(NotificationType::WalletCredit, 'Porte-monnaie crédité', "{$data['amount']} FCFA ont été ajoutés à votre porte-monnaie par RapidPharma.", ['amount' => $data['amount']]);
+
+        return $this->show($client->refresh());
+    }
+
+    /** Prolonger l'abonnement en cours (geste commercial) ou le résilier : il prend fin aujourd'hui, sans remboursement. */
+    public function subscription(Request $request, Client $client): JsonResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:extend,cancel'],
+            'days' => ['required_if:action,extend', 'integer', 'between:1,90'],
+            'reason' => ['required', 'string', 'max:200'],
+        ], ['reason.required' => 'Indiquez le motif.']);
+        $this->ensureExisting($client);
+        $subscription = $client->activeSubscription() ?? throw new ApiException(409, 'no_subscription', "Ce patient n'a pas d'abonnement en cours.");
+
+        if ($data['action'] === 'extend') {
+            $subscription->update(['ends_at' => $subscription->ends_at->addDays($data['days'])]);
+            $request->user()->audit('Abonnement prolongé', $client->public_id, ['days' => $data['days'], 'reason' => $data['reason']]);
+            $client->inform(NotificationType::SubscriptionChanged, 'Abonnement prolongé', "Votre abonnement est prolongé de {$data['days']} jours, jusqu'au {$subscription->ends_at->locale('fr')->isoFormat('D MMMM YYYY')}.");
+        } else {
+            $subscription->update(['status' => 'cancelled', 'ends_at' => today()]);
+            $request->user()->audit('Abonnement résilié', $client->public_id, ['reason' => $data['reason']]);
+            $client->inform(NotificationType::SubscriptionChanged, 'Abonnement résilié', "Votre abonnement a été résilié par RapidPharma. Motif : {$data['reason']}");
+        }
 
         return $this->show($client->refresh());
     }

@@ -88,7 +88,9 @@ class AdviceTest extends TestCase
         $this->travel(1)->minutes();
         $this->as($this->client)->putJson("{$url}/like")->assertOk();
         $this->putJson("{$url}/like")->assertJsonPath('data.likes', 1)->assertJsonPath('data.liked', true);
-        $this->postJson("{$url}/share")->assertJsonPath('data.shares', 1);
+        $this->postJson("{$url}/share", ['channel' => 'whatsapp'])->assertJsonPath('data.shares', 1);
+        $this->postJson("{$url}/share", ['channel' => 'pigeon'])->assertJsonValidationErrors('channel');
+        $this->assertDatabaseHas('article_shares', ['article_id' => $article->id, 'client_id' => $this->client->id, 'channel' => 'whatsapp']);
         $this->getJson($url)->assertOk();
         $this->as($this->member)->getJson(self::PRO.'/articles')->assertJsonPath('totals', ['views' => 1, 'conversations' => 0, 'likes' => 1])->assertJsonPath('data.0.shares', 1)->assertJsonPath('themes', config('rapidpharma.advice.themes'));
         $this->as($this->client)->deleteJson("{$url}/like")->assertJsonPath('data.likes', 0)->assertJsonPath('data.liked', false);

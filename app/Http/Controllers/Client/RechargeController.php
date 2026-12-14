@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\RechargeService;
+use App\Support\RechargeSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class RechargeController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $limits = config('rapidpharma.recharge');
+        $limits = RechargeSettings::all();
         $data = $request->validate([
             'amount' => ['required', 'integer', "between:{$limits['min']},{$limits['max']}"],
             'method' => ['required', 'string', Rule::in(array_keys($limits['methods']))],

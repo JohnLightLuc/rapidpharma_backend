@@ -18,6 +18,9 @@ class Article extends Model
     /** Un article signalé reste visible jusqu'à la décision de RapidPharma. */
     public const VISIBLE = ['published', 'reported'];
 
+    /** Canaux de partage suivis (application patient). */
+    public const SHARE_CHANNELS = ['whatsapp', 'facebook', 'sms', 'copy', 'other'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array

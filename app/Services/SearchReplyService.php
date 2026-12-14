@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\Pharmacy;
 use App\Models\PharmacyUser;
 use App\Models\Search;
 use App\Models\SearchDispatch;
@@ -49,7 +50,7 @@ class SearchReplyService
     public function ignore(PharmacyUser $member, SearchDispatch $dispatch): void
     {
         $this->handle($member, $dispatch, 'ignored', function (Search $search) use ($member) {
-            $member->pharmacy->increment('unanswered_streak');
+            Pharmacy::missedRequests([$member->pharmacy_id]);
             $member->log('Requête ignorée', target: $search->ref);
         });
     }
