@@ -25,11 +25,12 @@ Route::get('organismes', [OrganismeController::class, 'index'])->middleware('aut
 // Article partagé, lu sans compte (landing page)
 Route::get('articles/{id}', [Client\ArticleController::class, 'show'])->whereNumber('id')->name('articles.show');
 
-// Données publiques, sans compte (landing page)
+// Données publiques, sans compte (landing page, applications)
 Route::prefix('public')->name('public.')->withoutMiddleware('throttle:api')->middleware('throttle:public')->group(function () {
     Route::get('pricing', [PublicController::class, 'pricing'])->name('pricing');
     Route::get('garde', [PublicController::class, 'garde'])->name('garde');
     Route::get('boxes', [PublicController::class, 'boxes'])->name('boxes');
+    Route::get('company', [PublicController::class, 'company'])->name('company');
     Route::post('contact', [ContactMessageController::class, 'store'])->name('contact'); // clé X-Landing-Key
 });
 
@@ -339,9 +340,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('organismes/{organisme}/reject', [Admin\OrganismeController::class, 'reject'])->name('organismes.reject');
         });
 
-        // Paramètres de recherche
+        // Paramètres de recherche et informations de l'entreprise
         Route::get('params', [Admin\ParamsController::class, 'show'])->middleware('admin:params')->name('params');
         Route::put('params', [Admin\ParamsController::class, 'update'])->middleware('admin:params,w')->name('params.update');
+        Route::get('company', [Admin\CompanyController::class, 'show'])->middleware('admin:params')->name('company');
+        Route::put('company', [Admin\CompanyController::class, 'update'])->middleware('admin:params,w')->name('company.update');
 
         // Finances
         Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->middleware('admin:subs')->name('subscriptions');

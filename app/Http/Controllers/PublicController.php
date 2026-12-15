@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CollectionBox;
 use App\Models\GardePlanning;
 use App\Models\Pharmacy;
+use App\Support\CompanySettings;
 use App\Support\Geo;
 use App\Support\Plans;
 use App\Support\ReservationSettings;
@@ -14,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
-/** Données publiques de la landing page : tarifs, pharmacies de garde, box de collecte. Aucune donnée personnelle. */
+/** Données publiques de la landing page et des applications : tarifs, pharmacies de garde, box de collecte, entreprise. Aucune donnée personnelle. */
 class PublicController extends Controller
 {
     private const MAX = 20;
@@ -26,6 +27,12 @@ class PublicController extends Controller
     ];
 
     private const MESSAGES = ['lat.between' => "La position doit se trouver en Côte d'Ivoire.", 'lng.between' => "La position doit se trouver en Côte d'Ivoire."];
+
+    /** Coordonnées de l'entreprise, liens des stores et des textes légaux, version des CGU en vigueur. */
+    public function company(): JsonResponse
+    {
+        return response()->json(['data' => CompanySettings::public()]);
+    }
 
     /** Tarifs en vigueur, tels que le back office les a réglés. */
     public function pricing(): JsonResponse

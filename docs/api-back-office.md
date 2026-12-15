@@ -125,6 +125,28 @@ Référentiel commun des assurances, mutuelles, gestionnaires et bons. Un organi
 
 La réponse donne les valeurs en vigueur, les valeurs par défaut et la date de la dernière modification. Chaque modification est inscrite au journal d'audit avec les valeurs d'avant et d'après. Le prix d'une recherche se règle dans la tarification.
 
+## Informations de l'entreprise (module `params`)
+
+Ce que les applications lisent dans [`GET public/company`](api-public.md#entreprise).
+
+| Appel | Accès | Corps |
+|---|---|---|
+| `GET company` | r | |
+| `PUT company` | w | Tous les champs ci-dessous |
+
+| Champ | Règle |
+|---|---|
+| `name`, `legal_name` | Obligatoires : nom commercial (`RapidPharma`) et raison sociale (`SKATCHI SARL`) |
+| `rccm`, `address`, `hours` | Facultatifs, texte libre (`hours` : « Lun–Sam, 8h–20h ») |
+| `email` | Obligatoire |
+| `phone`, `whatsapp` | Facultatifs : chiffres, espaces et `+` au début |
+| `facebook`, `instagram`, `linkedin` | Facultatifs, liens `https://` |
+| `client_ios`, `client_android`, `pharmacy_ios`, `pharmacy_android` | Facultatifs : liens des stores, `https://` |
+| `terms_url`, `privacy_url`, `legal_url` | Obligatoires, `https://`. Par défaut, les sections de la page `/mentions-legales` de la landing (`LANDING_URL`) |
+| `terms_version` | Obligatoire : date des CGU en vigueur, `AAAA-MM-JJ` |
+
+La réponse donne les valeurs en vigueur, les valeurs par défaut (`config/rapidpharma.php`) et la date de la dernière modification. Seuls les champs changés sont inscrits au journal d'audit ; un changement de `terms_version` y est signalé.
+
 ## Santé (module `sante`)
 
 `GET health?month=AAAA-MM` : usage de l'espace santé, en lecture seule. Chiffres agrégés et anonymes (RG-110) : ni patient, ni nom de produit.

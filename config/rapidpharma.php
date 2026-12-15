@@ -35,6 +35,31 @@ return [
     // Clé partagée avec la landing page pour déposer les messages de contact (POST public/contact). SECRET.
     'landing_key' => env('LANDING_API_KEY'),
 
+    // Informations de l'entreprise données aux applications (GET public/company), modifiables dans le back office.
+    // Les textes légaux restent sur la landing page : l'API n'en donne que les liens.
+    'landing_url' => rtrim(env('LANDING_URL', 'https://rapid-pharma.adjemin.com'), '/'),
+    'company' => [
+        'name' => 'RapidPharma',
+        'legal_name' => 'SKATCHI SARL',
+        'rccm' => null,
+        'address' => "Abidjan, Côte d'Ivoire",
+        'email' => 'contact@rapidpharma.ci',
+        'phone' => null,
+        'whatsapp' => null,
+        'hours' => null,
+        'facebook' => null,
+        'instagram' => null,
+        'linkedin' => null,
+        'client_ios' => null,
+        'client_android' => null,
+        'pharmacy_ios' => null,
+        'pharmacy_android' => null,
+        'terms_url' => '{landing}/mentions-legales#cgu',
+        'privacy_url' => '{landing}/mentions-legales#confidentialite',
+        'legal_url' => '{landing}/mentions-legales',
+        'terms_version' => '2026-12-01', // date des CGU en vigueur : la changer fait redemander l'acceptation
+    ],
+
     // Libellés des services d'un abonnement (landing page, application).
     'plan_services' => [
         'recherches_illimitees' => 'Recherches illimitées',
